@@ -5,8 +5,12 @@ import type { BenchPsuSimState, LedSimState, MotorSimState, RgbLedSimState } fro
 export interface DynamicSimMemory {
   /** Capacitor previous step voltage (`partId` -> V_plus - V_minus). */
   capVoltages: Record<number, number>;
+  /** Inductor previous step current (`partId` -> I from pin0 to pin1 in Amps). */
+  inductorCurrents?: Record<number, number>;
   /** NE555 flip-flop Q output (`partId` -> boolean). */
   timer555High: Record<number, boolean>;
+  /** Current simulation timestamp in ms for time-varying sources (Function Generator). */
+  simTimeMs?: number;
 }
 
 export interface MnaSolveOutput {
@@ -40,6 +44,43 @@ function parseCapacitanceFarads(label: string | undefined): number {
   return val;
 }
 
+function parseInductanceHenrys(label: string | undefined): number {
+  if (!label) return 10e-3;
+  const cleaned = label.replace(/H|\s+/gi, "");
+  const m = /^([0-9]+(?:\.[0-9]+)?)(u|µ|m)?$/i.exec(cleaned);
+  if (!m) return 10e-3;
+  const val = Number(m[1]);
+  const unit = m[2]?.toLowerCase();
+  if (unit === "u" || m[2] === "µ") return val * 1e-6;
+  if (unit === "m") return val * 1e-3;
+  return val;
+}
+
+function computeFunctionGenVoltage(
+  props: Record<string, string> | undefined,
+  simTimeMs: number
+): number {
+  if (props?.output === "OFF") return 0;
+  const waveform = props?.waveform ?? "Sine";
+  const freqHz = Math.max(0.5, parseVolts(props?.frequency, 5));
+  const ampVpp = Math.max(0.5, parseVolts(props?.amplitude, 5));
+  const offset = parseVolts(props?.offset, 2.5);
+  const halfAmp = ampVpp / 2;
+  const phase = ((simTimeMs / 1000) * freqHz) % 1;
+
+  if (waveform === "Square") {
+    return offset + (phase < 0.5 ? halfAmp : -halfAmp);
+  }
+  if (waveform === "Triangle") {
+    const tri = phase < 0.5 ? -1 + 4 * phase : 3 - 4 * phase;
+    return offset + halfAmp * tri;
+  }
+  if (waveform === "Sawtooth") {
+    return offset + halfAmp * (2 * phase - 1);
+  }
+  return offset + halfAmp * Math.sin(2 * Math.PI * phase);
+}
+
 function ledForwardDrop(color: string | undefined): number {
   if (color === "Blue" || color === "White") return 3.0;
   if (color === "Green") return 2.2;
@@ -55,6 +96,10 @@ function findGroundNetId(graph: CircuitGraph, netlist: NetlistSolveResult): stri
   for (const part of graph.parts) {
     if (part.type === "battery" || part.type === "bench_psu") {
       const id = netlist.pinToNetId[`${part.id}:minus`];
+      if (id) return id;
+    }
+    if (part.type === "function_generator") {
+      const id = netlist.pinToNetId[`${part.id}:gnd`];
       if (id) return id;
     }
     if (
@@ -216,14 +261,22 @@ export function solveCircuitStep(
       } else if (part.type === "battery") {
         const v = parseVolts(part.props?.voltage, 9);
         stampVoltageSource(nodeOfPin(part.id, "plus"), nodeOfPin(part.id, "minus"), v, 0.5);
-      } else if (part.type === "capacitor_electrolytic") {
+      } else if (part.type === "capacitor_electrolytic" || part.type === "capacitor_ceramic") {
         const c = parseCapacitanceFarads(part.props?.capacitance);
         const geq = c / dtSec;
-        const nPlus = nodeOfPin(part.id, "plus");
-        const nMinus = nodeOfPin(part.id, "minus");
+        const nPlus = nodeOfPin(part.id, part.type === "capacitor_ceramic" ? "pin0" : "plus");
+        const nMinus = nodeOfPin(part.id, part.type === "capacitor_ceramic" ? "pin1" : "minus");
         const vPrev = memory.capVoltages[part.id] ?? 0;
         stampConductance(nPlus, nMinus, geq);
         stampCurrent(nMinus, nPlus, geq * vPrev);
+      } else if (part.type === "inductor") {
+        const indH = parseInductanceHenrys(part.props?.inductance);
+        const geq = dtSec / Math.max(1e-7, indH);
+        const n0 = nodeOfPin(part.id, "pin0");
+        const n1 = nodeOfPin(part.id, "pin1");
+        const iPrev = memory.inductorCurrents?.[part.id] ?? 0;
+        stampConductance(n0, n1, geq);
+        stampCurrent(n0, n1, iPrev);
       } else if (part.type === "timer555") {
         const nGnd = nodeOfPin(part.id, "pin1");
         const nOut = nodeOfPin(part.id, "pin3");
@@ -271,13 +324,16 @@ export function solveCircuitStep(
           const pinId = key.slice(`${part.id}:`.length);
           stampVoltageSource(nodeOfPin(part.id, pinId), nGnd, logicV, 30_000);
         }
-      } else if (part.type === "led") {
+      } else if (part.type === "led" || part.type === "diode") {
         const nA = nodeOfPin(part.id, "anode");
         const nC = nodeOfPin(part.id, "cathode");
-        const vf = ledForwardDrop(part.props?.color);
+        const vf =
+          part.type === "diode"
+            ? (part.props?.model?.includes("0.3V") ? 0.3 : 0.7)
+            : ledForwardDrop(part.props?.color);
         const on = ledConducting.get(String(part.id)) ?? true;
         if (on) {
-          stampVoltageSource(nA, nC, vf, 8);
+          stampVoltageSource(nA, nC, vf, part.type === "diode" ? 2 : 8);
         } else {
           stampConductance(nA, nC, 1e-8);
         }
@@ -307,8 +363,12 @@ export function solveCircuitStep(
         stampConductance(nCom, nodeOfPin(part.id, "nc"), isRight ? 1e-9 : 20);
         stampConductance(nCom, nodeOfPin(part.id, "no"), isRight ? 20 : 1e-9);
       } else if (part.type === "bench_psu") {
-        const v = Math.min(12, Math.max(0, parseVolts(part.props?.voltage, 5)));
+        const isOn = part.props?.output !== "OFF";
+        const v = isOn ? Math.min(12, Math.max(0, parseVolts(part.props?.voltage, 5))) : 0;
         stampVoltageSource(nodeOfPin(part.id, "plus"), nodeOfPin(part.id, "minus"), v, 0.2);
+      } else if (part.type === "function_generator") {
+        const vFg = computeFunctionGenVoltage(part.props, memory.simTimeMs ?? 0);
+        stampVoltageSource(nodeOfPin(part.id, "out"), nodeOfPin(part.id, "gnd"), vFg, 50);
       } else if (part.type === "buzzer") {
         stampConductance(nodeOfPin(part.id, "plus"), nodeOfPin(part.id, "minus"), 1 / 32);
       } else if (part.type === "dc_motor") {
@@ -333,6 +393,8 @@ export function solveCircuitStep(
           stampConductance(nV, nCom, 1 / 0.1);
         } else if (mode === "Resistance" || mode === "Continuity") {
           stampVoltageSource(nV, nCom, 1.0, 1000);
+        } else if (mode === "Diode") {
+          stampVoltageSource(nV, nCom, 3.0, 1000);
         }
       } else if (part.type === "ir_led") {
         const nA = nodeOfPin(part.id, "anode");
@@ -488,6 +550,16 @@ export function solveCircuitStep(
             changed = true;
           }
         }
+      } else if (part.type === "diode") {
+        const nA = nodeOfPin(part.id, "anode");
+        const nC = nodeOfPin(part.id, "cathode");
+        const vA = nA >= 0 ? (voltages[nA] ?? 0) : 0;
+        const vC = nC >= 0 ? (voltages[nC] ?? 0) : 0;
+        const vf = part.props?.model?.includes("0.3V") ? 0.3 : 0.7;
+        const shouldConduct = vA - vC >= vf - 0.02;
+        const prev = ledConducting.get(String(part.id)) ?? true;
+        ledConducting.set(String(part.id), shouldConduct);
+        if (prev !== shouldConduct) changed = true;
       } else if (part.type === "traffic_light") {
         const nC = nodeOfPin(part.id, "gnd");
         const vC = nC >= 0 ? (voltages[nC] ?? 0) : 0;
@@ -546,11 +618,20 @@ export function solveCircuitStep(
     return netId ? (netVoltages[netId] ?? 0) : 0;
   };
 
-  // Update dynamic states (capacitors & 555 comparator thresholds)
+  // Update dynamic states (capacitors, inductors & 555 comparator thresholds)
   for (const part of graph.parts) {
-    if (part.type === "capacitor_electrolytic") {
+    if (part.type === "capacitor_electrolytic" || part.type === "capacitor_ceramic") {
+      const pPlus = part.type === "capacitor_ceramic" ? "pin0" : "plus";
+      const pMinus = part.type === "capacitor_ceramic" ? "pin1" : "minus";
       memory.capVoltages[part.id] =
-        voltageOfPin(part.id, "plus") - voltageOfPin(part.id, "minus");
+        voltageOfPin(part.id, pPlus) - voltageOfPin(part.id, pMinus);
+    } else if (part.type === "inductor") {
+      const indH = parseInductanceHenrys(part.props?.inductance);
+      const geq = dtSec / Math.max(1e-7, indH);
+      const iPrev = memory.inductorCurrents?.[part.id] ?? 0;
+      const vDiff = voltageOfPin(part.id, "pin0") - voltageOfPin(part.id, "pin1");
+      if (!memory.inductorCurrents) memory.inductorCurrents = {};
+      memory.inductorCurrents[part.id] = iPrev + geq * vDiff;
     } else if (part.type === "timer555") {
       const vVcc = voltageOfPin(part.id, "pin8") - voltageOfPin(part.id, "pin1");
       if (vVcc > 2.5) {
@@ -614,13 +695,15 @@ export function solveCircuitStep(
       }
       sevenSegStates[part.id] = segs;
     } else if (part.type === "bench_psu") {
-      const setV = Math.min(12, Math.max(0, parseVolts(part.props?.voltage, 5)));
+      const isOn = part.props?.output !== "OFF";
+      const setV = isOn ? Math.min(12, Math.max(0, parseVolts(part.props?.voltage, 5))) : 0;
+      const limitMa = parseVolts(part.props?.currentLimit, 500);
       const vOut = voltageOfPin(part.id, "plus") - voltageOfPin(part.id, "minus");
-      const currentMa = Math.max(0, ((setV - vOut) / 0.2) * 1000);
+      const currentMa = isOn ? Math.max(0, ((setV - vOut) / 0.2) * 1000) : 0;
       benchPsuStates[part.id] = {
         voltage: Number(vOut.toFixed(2)),
         currentMa: Number(currentMa.toFixed(1)),
-        overcurrent: currentMa > 1500,
+        overcurrent: currentMa > limitMa,
       };
     } else if (part.type === "multimeter") {
       const mode = part.props?.mode ?? "DC Voltage";
@@ -628,6 +711,12 @@ export function solveCircuitStep(
       if (mode === "Current") {
         const ma = (vRead / 0.1) * 1000;
         multimeterReadings[part.id] = `${ma.toFixed(1)} mA`;
+      } else if (mode === "AC Voltage") {
+        const vRms = Math.abs(vRead) * 0.7071;
+        multimeterReadings[part.id] = `${vRms.toFixed(2)} V~`;
+      } else if (mode === "Diode") {
+        multimeterReadings[part.id] =
+          vRead >= 2.95 || vRead < 0.05 ? "OL" : `${vRead.toFixed(3)} Vf`;
       } else if (mode === "Resistance" || mode === "Continuity") {
         if (vRead >= 0.995 || vRead < -0.05) {
           multimeterReadings[part.id] = "OL";

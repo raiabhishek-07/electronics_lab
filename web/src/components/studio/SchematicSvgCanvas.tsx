@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { getPartWorldPins } from "@/lib/circuit/pinGeometry";
+import { createWireRouter, type PartBox } from "@/lib/circuit/wireRouter";
 import { resolveEffectivePartDef } from "@/lib/components/registry";
 import { useStudioStore } from "@/stores/useStudioStore";
-import type { DezGraphicPrim, DezPartDef, DezPartInst } from "@/types/dez";
+import type { DezGraphicPrim, DezPartDef, DezPartInst, DezPoint } from "@/types/dez";
 
 const LED_HEX_MAP: Record<string, string> = {
   Red: "#ef4444",
@@ -238,6 +239,130 @@ export function SchematicSvgCanvas() {
   const activeNetVoltage =
     highlightedNetId && simSnapshot.running ? simSnapshot.netVoltages[highlightedNetId] : undefined;
 
+  // Auto-generate clean schematic wires from the unified netlist whenever
+  // explicit `view === "schematic"` wires are absent (e.g. breadboard-wired circuits).
+  const autoSchematicWires = useMemo(() => {
+    if (!graph) return [];
+    const hasExplicitSchWires = graph.wires.some(
+      (w) => w.view === "schematic" && w.points.length >= 2
+    );
+    if (hasExplicitSchWires) return [];
+
+    const pinPosMap = new Map<string, DezPoint>();
+    const boxes: PartBox[] = [];
+    let globalMinY = Infinity;
+    let globalMaxY = -Infinity;
+
+    for (const part of graph.parts) {
+      const sch = part.views.schematic;
+      if (!sch || sch.hidden || part.type === "breadboard" || part.type === "pcb_board") continue;
+      const def = resolveEffectivePartDef(part.type, graph.library);
+      const pins = getPartWorldPins(part, def, "schematic");
+      for (const wp of pins) {
+        pinPosMap.set(`${wp.partId}:${wp.pinId}`, wp.point);
+      }
+      if (pins.length > 0) {
+        const minX = Math.min(...pins.map((p) => p.point[0])) - 50;
+        const maxX = Math.max(...pins.map((p) => p.point[0])) + 50;
+        const minY = Math.min(...pins.map((p) => p.point[1])) - 50;
+        const maxY = Math.max(...pins.map((p) => p.point[1])) + 50;
+        boxes.push({ minX, minY, maxX, maxY });
+        if (minY < globalMinY) globalMinY = minY;
+        if (maxY > globalMaxY) globalMaxY = maxY;
+      }
+    }
+
+    if (!Number.isFinite(globalMinY)) globalMinY = -300;
+    if (!Number.isFinite(globalMaxY)) globalMaxY = 500;
+    const layout = { boxes, globalMinY, globalMaxY };
+    const route = createWireRouter(layout);
+
+    const partTypeById = new Map<number, string>();
+    for (const part of graph.parts) {
+      partTypeById.set(part.id, part.type);
+    }
+
+    const netWireColor = new Map<string, string>();
+    for (const w of graph.wires) {
+      const nId = netlist.wireToNetId[w.id];
+      if (nId && w.color && !netWireColor.has(nId)) {
+        netWireColor.set(nId, w.color);
+      }
+    }
+
+    const result: Array<{ id: string; netId: string; points: DezPoint[]; color: string }> = [];
+    let wireCounter = 0;
+
+    for (const net of netlist.nets) {
+      const schPts: DezPoint[] = [];
+      let isVccNet = /^(VCC|5V|3V3|3\.3V|VUSB|VIN|\+V)$/i.test(net.name);
+      let isGndNet = /^(GND|0V|MINUS)$/i.test(net.name);
+
+      for (const ref of net.pins) {
+        const pt = pinPosMap.get(`${ref.partId}:${ref.pinId}`);
+        if (pt) schPts.push(pt);
+
+        const pType = partTypeById.get(ref.partId);
+        const pinLower = ref.pinId.toLowerCase();
+        if (
+          pinLower === "gnd" ||
+          pinLower === "gnd1" ||
+          pinLower === "gnd2" ||
+          pinLower === "minus" ||
+          pinLower === "vss" ||
+          (pType === "timer555" && ref.pinId === "pin1")
+        ) {
+          isGndNet = true;
+        }
+        if (
+          pinLower === "vcc" ||
+          pinLower === "5v" ||
+          pinLower === "3v3" ||
+          pinLower === "3v3_1" ||
+          pinLower === "vusb" ||
+          pinLower === "plus" ||
+          pinLower === "vdd" ||
+          (pType === "timer555" && ref.pinId === "pin8")
+        ) {
+          isVccNet = true;
+        }
+      }
+      if (schPts.length < 2) continue;
+
+      const resolvedColor = isGndNet
+        ? "#18181b"
+        : isVccNet
+          ? "#dc2626"
+          : (netWireColor.get(net.id) ?? "#15803d");
+
+      // Connect pins in nearest-neighbor chain for tidy schematic routing
+      const remaining = [...schPts];
+      let current = remaining.shift()!;
+      while (remaining.length > 0) {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < remaining.length; i++) {
+          const d = Math.hypot(remaining[i]![0] - current[0], remaining[i]![1] - current[1]);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        const next = remaining.splice(bestIdx, 1)[0]!;
+        const routed = route(current, next, wireCounter++, isGndNet ? "#282828" : resolvedColor);
+        result.push({
+          id: `${net.id}-${wireCounter}`,
+          netId: net.id,
+          points: routed,
+          color: resolvedColor,
+        });
+        current = next;
+      }
+    }
+
+    return result;
+  }, [graph, netlist.nets, netlist.wireToNetId]);
+
   return (
     <div
       className="relative h-full w-full overflow-hidden rounded-xl border bg-white"
@@ -273,7 +398,7 @@ export function SchematicSvgCanvas() {
         </defs>
         <rect x="-10000" y="-10000" width="20000" height="20000" fill="url(#schGrid)" />
 
-        {/* Schematic Wires */}
+        {/* Schematic Wires (explicit or auto-routed from breadboard netlist) */}
         {(graph?.wires ?? [])
           .filter((w) => w.view === "schematic" && w.points.length >= 2)
           .map((wire) => {
@@ -298,6 +423,23 @@ export function SchematicSvgCanvas() {
               />
             );
           })}
+
+        {autoSchematicWires.map((wire) => {
+          const isHighlighted = Boolean(highlightedNetId && wire.netId === highlightedNetId);
+          const stroke = isHighlighted ? "#10b981" : wire.color;
+          const d = wire.points.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x} ${y}`).join(" ");
+          return (
+            <path
+              key={wire.id}
+              d={d}
+              fill="none"
+              stroke={stroke}
+              strokeWidth={isHighlighted ? 22 : 12}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          );
+        })}
 
         {/* Schematic Components */}
         {(graph?.parts ?? []).map((part) => {

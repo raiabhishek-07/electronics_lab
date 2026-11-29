@@ -241,6 +241,7 @@ export class BrowserSimulationSession {
       }
     }
 
+    this.memory.simTimeMs = this.simTimeMs;
     const solved = solveCircuitStep(
       graph,
       netlist,
@@ -303,14 +304,25 @@ export class BrowserSimulationSession {
         };
       } else if (part.type === "logic_analyzer") {
         const vGnd = voltageOf(part.id, "gnd") ?? 0;
+        const thresholdStr = part.props?.threshold ?? "2.0V";
+        const threshV = Number.parseFloat(thresholdStr) || 2.0;
         const bit = (pin: string): 0 | 1 => {
           const v = voltageOf(part.id, pin);
-          return v !== null && v - vGnd >= 2.0 ? 1 : 0;
+          return v !== null && v - vGnd >= threshV ? 1 : 0;
         };
         const buf = this.logicBuffers.get(part.id) ?? [];
         const nextSample: LogicChannelSample = {
           timeMs: this.simTimeMs,
-          channels: [bit("ch0"), bit("ch1"), bit("ch2"), bit("ch3")],
+          channels: [
+            bit("ch0"),
+            bit("ch1"),
+            bit("ch2"),
+            bit("ch3"),
+            bit("ch4"),
+            bit("ch5"),
+            bit("ch6"),
+            bit("ch7"),
+          ],
         };
         const updated = [...buf.slice(-(MAX_LOGIC_SAMPLES - 1)), nextSample];
         this.logicBuffers.set(part.id, updated);

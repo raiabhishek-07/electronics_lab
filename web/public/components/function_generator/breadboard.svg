@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -50 560 360">
+  <rect x="-65" y="-35" width="530" height="310" rx="22" fill="#0f172a" stroke="#334155" stroke-width="8"/>
+  <rect x="-30" y="0" width="460" height="145" rx="12" fill="#052e16" stroke="#166534" stroke-width="4"/>
+  <text x="200" y="38" text-anchor="middle" font-family="monospace" font-size="24" font-weight="bold" fill="#4ade80">SIGNAL GENERATOR</text>
+  <path d="M 30 95 Q 70 40, 110 95 T 190 95 T 270 95 T 350 95" fill="none" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="380" cy="195" r="22" fill="#1e293b" stroke="#64748b" stroke-width="4"/>
+  <circle cx="315" cy="195" r="22" fill="#1e293b" stroke="#64748b" stroke-width="4"/>
+  <text x="0" y="220" text-anchor="middle" font-family="monospace" font-size="24" font-weight="bold" fill="#94a3b8">GND</text>
+  <text x="100" y="220" text-anchor="middle" font-family="monospace" font-size="24" font-weight="bold" fill="#22d3ee">OUT</text>
+</svg>

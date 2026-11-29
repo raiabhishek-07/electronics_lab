@@ -1,6 +1,8 @@
 import { createStore, useStore } from "zustand";
 import { dezToCircuitGraph } from "@/lib/circuit/dezConverter";
 import { solveCircuitNets } from "@/lib/circuit/netlist";
+import { getPartWorldPins } from "@/lib/circuit/pinGeometry";
+import { computePartBoxes, createWireRouter } from "@/lib/circuit/wireRouter";
 import type { CircuitGraph, NetlistSolveResult, StudioViewMode } from "@/lib/circuit/types";
 import { getComponentManifest, resolveEffectivePartDef } from "@/lib/components/registry";
 import { manifestToDezPartDef } from "@/lib/components/types";
@@ -88,6 +90,8 @@ export interface StudioState {
   updatePartLabel: (partId: number, label: string) => void;
   deletePart: (partId: number) => void;
   addWire: (wire: AddWireInput) => number | null;
+  updateWirePoints: (wireId: number, points: DezPoint[]) => void;
+  neatWiring: () => void;
   deleteWire: (wireId: number) => void;
   undo: () => void;
   redo: () => void;
@@ -555,6 +559,56 @@ export function createStudioStore() {
         { selectedWireId: id, selectedPartId: null }
       );
       return id;
+    },
+
+    updateWirePoints: (wireId, points) => {
+      const curr = get().graph;
+      if (!curr || points.length < 2) return;
+      const wires = curr.wires.map((w) =>
+        w.id === wireId ? { ...w, points } : w
+      );
+      commitGraph(set, get, { ...curr, wires }, { selectedWireId: wireId });
+    },
+
+    neatWiring: () => {
+      const curr = get().graph;
+      if (!curr || curr.wires.length === 0) return;
+
+      const pinMap = new Map<string, DezPoint>();
+      for (const part of curr.parts) {
+        const def = resolveEffectivePartDef(part.type, curr.library);
+        for (const wp of getPartWorldPins(part, def, "breadboard")) {
+          pinMap.set(`${wp.partId}:${wp.pinId}`, wp.point);
+        }
+      }
+
+      const layout = computePartBoxes(
+        curr.parts.map((p) => ({
+          id: p.id,
+          type: p.type,
+          at: p.views.breadboard?.at ?? [0, 0],
+        }))
+      );
+      const route = createWireRouter(layout);
+
+      let laneIdx = 0;
+
+      const wires = curr.wires.map((wire) => {
+        if (wire.view !== "breadboard") return wire;
+        const p1 =
+          (wire.from ? pinMap.get(`${wire.from.part}:${wire.from.pin}`) : undefined) ??
+          wire.points[0];
+        const p2 =
+          (wire.to ? pinMap.get(`${wire.to.part}:${wire.to.pin}`) : undefined) ??
+          wire.points[wire.points.length - 1];
+        if (!p1 || !p2) return wire;
+
+        const endPartIds = [wire.from?.part, wire.to?.part].filter((x): x is number => x !== undefined);
+        const nextPts = route(p1, p2, laneIdx++, wire.color, endPartIds);
+        return { ...wire, points: nextPts };
+      });
+
+      commitGraph(set, get, { ...curr, wires });
     },
 
     deleteWire: (wireId) => {

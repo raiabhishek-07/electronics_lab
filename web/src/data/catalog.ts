@@ -1,3 +1,5 @@
+import { STARTER_ELECTRONICS_CHAPTERS } from "./courses/starter-electronics-foundations";
+
 export type ExperienceLevel = "Beginner (10+)" | "Intermediate" | "Advanced";
 export type CatalogCategory = "Electronics" | "Robotics" | "IoT" | "AI & Edge" | "Sensor Packs";
 
@@ -34,13 +36,17 @@ export interface WiringConnection {
 export interface CourseChapter {
   readonly id: string;
   readonly number: number;
+  readonly module?: string;
   readonly title: string;
   readonly durationMinutes: number;
   readonly isFreePreview?: boolean;
   readonly objective: string;
   readonly theory: string;
+  readonly schematicExplanation?: string;
   readonly components: readonly string[];
   readonly wiring: readonly WiringConnection[];
+  readonly labSteps?: readonly string[];
+  readonly expectedAnswer?: string;
   readonly codeTitle: string;
   readonly codeSnippet: string;
   readonly challenge: string;
@@ -80,7 +86,7 @@ export const KIT_PRODUCTS: readonly KitProduct[] = [
       "Everything a first-time maker needs to go from a blinking LED to traffic signals and light-sensing circuits.",
     highlights: [
       "No prior coding or soldering required",
-      "Build 6 guided circuits from LEDs to LDR night lamps",
+      "30 guided mini-projects with Resistors, Capacitors, Inductors, Diodes, Transistors & NE555",
       "Includes full Starter Electronics course (Chapter 1 free)",
     ],
     previewMain: "/components/arduino_uno/breadboard.svg",
@@ -242,172 +248,11 @@ export const COURSES: readonly Course[] = [
     audience: "School students aged 10+ & first-time makers",
     accent: "#f59e0b",
     summary:
-      "Learn how electricity flows, why resistors protect LEDs, and how to program Arduino Uno to control lights, buzzers, and light sensors.",
-    totalHours: "5 Hours · 6 Chapters",
+      "Master 30 hands-on mini-projects covering Resistors, Capacitors, Inductors, Diodes, Transistors, and the NE555 Timer IC — verified live with Multimeter, Oscilloscope, Function Generator, and 8-Ch Logic Analyzer.",
+    totalHours: "14 Hours · 30 Chapters",
     pairedKitId: "starter-electronics",
-    codeLanguages: "Blockly + Arduino C++",
-    chapters: [
-      {
-        id: "ef-1",
-        number: 1,
-        title: "First Circuit: Breadboard, Ohm's Law & Blinking LED",
-        durationMinutes: 35,
-        isFreePreview: true,
-        objective:
-          "Understand voltage, current, and resistance, and blink your first LED safely using a 220Ω resistor.",
-        theory:
-          "An LED allows current in one direction (anode + to cathode −). Without a series resistor, 5V from an Arduino pin pushes too much current and burns the LED. Using Ohm's Law (R = (V_supply − V_led) / I), a 220Ω resistor limits current to ~13 mA.",
-        components: ["Arduino Uno", "Breadboard", "LED", "220Ω Resistor"],
-        wiring: [
-          { from: "Arduino D13", to: "220Ω Resistor", note: "Digital output pin (5V when HIGH)" },
-          { from: "220Ω Resistor", to: "LED Anode (+)", note: "Longer leg of the LED" },
-          { from: "LED Cathode (−)", to: "Arduino GND", note: "Completes the circuit" },
-        ],
-        codeTitle: "Blink.ino",
-        codeSnippet: `void setup() {
-  pinMode(13, OUTPUT);
-}
-
-void loop() {
-  digitalWrite(13, HIGH);
-  delay(500);
-  digitalWrite(13, LOW);
-  delay(500);
-}`,
-        challenge: "Change the delay to create an SOS Morse code blink pattern (3 short, 3 long, 3 short).",
-        studioHref: "/editor?example=0",
-      },
-      {
-        id: "ef-2",
-        number: 2,
-        title: "Digital Inputs: Push Buttons & Pull-Down Resistors",
-        durationMinutes: 40,
-        objective: "Read user button presses reliably without floating pin noise.",
-        theory:
-          "An unconnected digital input pin acts like an antenna and picks up random static ('floating'). A 10kΩ pull-down resistor ties the pin to GND (0V) until the button is pressed to connect 5V.",
-        components: ["Arduino Uno", "Push Button", "10kΩ Resistor", "LED"],
-        wiring: [
-          { from: "5V Rail", to: "Button Leg A", note: "Supplies HIGH signal on press" },
-          { from: "Button Leg B", to: "Arduino D2 + 10kΩ to GND", note: "Pull-down keeps D2 at 0V when released" },
-        ],
-        codeTitle: "ButtonControl.ino",
-        codeSnippet: `void setup() {
-  pinMode(2, INPUT);
-  pinMode(13, OUTPUT);
-}
-
-void loop() {
-  int pressed = digitalRead(2);
-  digitalWrite(13, pressed);
-}`,
-        challenge: "Invert the logic so the LED stays ON by default and turns OFF only while holding the button.",
-        studioHref: "/editor?example=0",
-      },
-      {
-        id: "ef-3",
-        number: 3,
-        title: "RGB Color Mixing with PWM",
-        durationMinutes: 45,
-        objective: "Use analogWrite() PWM pins to mix Red, Green, and Blue into any color.",
-        theory:
-          "Pulse Width Modulation (PWM) switches a pin ON and OFF thousands of times per second. Passing values 0–255 to analogWrite() controls the duty cycle, letting you dim each color channel smoothly.",
-        components: ["Arduino Uno", "RGB LED", "3× 220Ω Resistors"],
-        wiring: [
-          { from: "Arduino D9 (PWM)", to: "RGB Red via 220Ω", note: "Red channel" },
-          { from: "Arduino D10 (PWM)", to: "RGB Green via 220Ω", note: "Green channel" },
-          { from: "Arduino D11 (PWM)", to: "RGB Blue via 220Ω", note: "Blue channel" },
-          { from: "RGB Common Cathode", to: "Arduino GND", note: "Shared ground return" },
-        ],
-        codeTitle: "RgbMoodLamp.ino",
-        codeSnippet: `void setColor(int r, int g, int b) {
-  analogWrite(9, r);
-  analogWrite(10, g);
-  analogWrite(11, b);
-}
-
-void setup() {
-  pinMode(9, OUTPUT); pinMode(10, OUTPUT); pinMode(11, OUTPUT);
-}
-
-void loop() {
-  setColor(255, 80, 0);   // Warm Amber
-  delay(800);
-  setColor(0, 180, 255);  // Cyan
-  delay(800);
-}`,
-        challenge: "Add a purple/violet phase between Amber and Cyan.",
-        studioHref: "/editor",
-      },
-      {
-        id: "ef-4",
-        number: 4,
-        title: "Traffic Light Signal Sequencer",
-        durationMinutes: 45,
-        objective: "Orchestrate multi-pin timing states using the Traffic Light Signal Module.",
-        theory:
-          "Real-world embedded systems run as state machines: Green → Yellow → Red. Organizing timing constants cleanly prevents overlapping active signals.",
-        components: ["Arduino Uno", "Traffic Light Signal Module"],
-        wiring: [
-          { from: "Module R / Y / G", to: "Arduino D4 / D3 / D2", note: "Individual LED signal pins" },
-          { from: "Module GND", to: "Arduino GND", note: "Common ground" },
-        ],
-        codeTitle: "TrafficController.ino",
-        codeSnippet: `void loop() {
-  digitalWrite(2, HIGH); delay(3000); digitalWrite(2, LOW); // Green
-  digitalWrite(3, HIGH); delay(1000); digitalWrite(3, LOW); // Yellow
-  digitalWrite(4, HIGH); delay(3000); digitalWrite(4, LOW); // Red
-}`,
-        challenge: "Make the Yellow LED blink 3 times before switching to Red.",
-        studioHref: "/editor",
-      },
-      {
-        id: "ef-5",
-        number: 5,
-        title: "Sound Alerts with Active Buzzer",
-        durationMinutes: 35,
-        objective: "Generate audible beeps and alarm patterns alongside visual LEDs.",
-        theory:
-          "An active buzzer contains an internal oscillator, so applying 5V immediately produces a tone. Combining visual and audio feedback is key for safety indicators.",
-        components: ["Arduino Uno", "Active Buzzer", "Push Button"],
-        wiring: [
-          { from: "Buzzer (+)", to: "Arduino D8", note: "Signal input" },
-          { from: "Buzzer (−)", to: "Arduino GND", note: "Ground" },
-        ],
-        codeTitle: "DoorbellBuzzer.ino",
-        codeSnippet: `void setup() { pinMode(8, OUTPUT); }
-
-void loop() {
-  digitalWrite(8, HIGH); delay(150);
-  digitalWrite(8, LOW);  delay(850);
-}`,
-        challenge: "Connect the push button from Chapter 2 so the buzzer only sounds while pressed.",
-        studioHref: "/editor",
-      },
-      {
-        id: "ef-6",
-        number: 6,
-        title: "Capstone: Automatic Night Lamp with LDR",
-        durationMinutes: 55,
-        objective: "Build a voltage divider with an LDR photoresistor to switch a lamp on in the dark.",
-        theory:
-          "An LDR changes resistance based on light: low resistance in bright light, high resistance in darkness. Paired with a 10kΩ resistor into Arduino A0, analogRead() returns 0–1023 so your code can react automatically.",
-        components: ["Arduino Uno", "LDR Photoresistor", "10kΩ Resistor", "LED"],
-        wiring: [
-          { from: "5V → LDR → A0", to: "10kΩ Resistor → GND", note: "Light-sensing voltage divider" },
-          { from: "Arduino D13", to: "LED + 220Ω → GND", note: "Night lamp output" },
-        ],
-        codeTitle: "AutoNightLamp.ino",
-        codeSnippet: `void setup() { pinMode(13, OUTPUT); }
-
-void loop() {
-  int light = analogRead(A0);
-  digitalWrite(13, light < 400 ? HIGH : LOW);
-  delay(100);
-}`,
-        challenge: "Test different threshold values in Circuit Studio by dragging the LDR light slider.",
-        studioHref: "/editor",
-      },
-    ],
+    codeLanguages: "Circuit Analysis & Bench Instruments",
+    chapters: STARTER_ELECTRONICS_CHAPTERS,
   },
   {
     slug: "robotics-motion-lab",

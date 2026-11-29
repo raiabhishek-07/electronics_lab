@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
   Award,
+  BookOpen,
   CheckCircle2,
   Circle,
   Clock,
@@ -21,8 +23,24 @@ import {
 import { type Course, formatINR, getKitById } from "@/data/catalog";
 import { useStudentStore } from "@/stores/useStudentStore";
 
+const CourseLabStudio = dynamic(
+  () => import("./CourseLabStudio").then((m) => m.CourseLabStudio),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="flex min-h-[540px] items-center justify-center rounded-2xl border text-xs font-medium"
+        style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
+      >
+        Loading Interactive Circuit Lab...
+      </div>
+    ),
+  }
+);
+
 export function CourseChapterPlayer({ course }: { course: Course }) {
   const [activeChapterId, setActiveChapterId] = useState(course.chapters[0]?.id ?? "");
+  const [activeTab, setActiveTab] = useState<"guide" | "lab">("guide");
 
   const unlockedCourseSlugs = useStudentStore((s) => s.unlockedCourseSlugs);
   const completedChaptersMap = useStudentStore((s) => s.completedChapters);
@@ -159,65 +177,77 @@ export function CourseChapterPlayer({ course }: { course: Course }) {
       {/* Main Split: Chapter Plan Sidebar + Active Chapter Content */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left Sidebar: Chapter Plan */}
-        <aside className="space-y-2 lg:col-span-4">
-          <h2 className="px-1 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
-            Chapter Plan
-          </h2>
-          <div className="space-y-2">
-            {course.chapters.map((ch) => {
-              const active = ch.id === activeChapter.id;
-              const done = completedIds.includes(ch.id);
-              const locked = !ch.isFreePreview && !isUnlocked;
+        {!(activeTab === "lab" && canViewActive) && (
+          <aside className="space-y-2 lg:col-span-4">
+            <h2 className="px-1 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+              Chapter Plan
+            </h2>
+            <div className="max-h-[760px] space-y-2 overflow-y-auto pr-1">
+              {course.chapters.map((ch) => {
+                const active = ch.id === activeChapter.id;
+                const done = completedIds.includes(ch.id);
+                const locked = !ch.isFreePreview && !isUnlocked;
 
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  onClick={() => setActiveChapterId(ch.id)}
-                  className="flex w-full cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-left transition-all"
-                  style={{
-                    borderColor: active ? course.accent : "var(--border)",
-                    backgroundColor: active ? "var(--surface)" : "var(--surface-muted)",
-                    boxShadow: active ? `0 0 0 1px ${course.accent}` : "none",
-                  }}
-                >
-                  <div className="mt-0.5 shrink-0">
-                    {done ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                    ) : locked ? (
-                      <Lock className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
-                    ) : (
-                      <Circle className="h-4 w-4" style={{ color: course.accent }} />
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold" style={{ color: course.accent }}>
-                        Chapter {ch.number}
-                      </span>
-                      {ch.isFreePreview ? (
-                        <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-500">
-                          FREE
-                        </span>
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveChapterId(ch.id);
+                      setActiveTab("guide");
+                    }}
+                    className="flex w-full cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-left transition-all"
+                    style={{
+                      borderColor: active ? course.accent : "var(--border)",
+                      backgroundColor: active ? "var(--surface)" : "var(--surface-muted)",
+                      boxShadow: active ? `0 0 0 1px ${course.accent}` : "none",
+                    }}
+                  >
+                    <div className="mt-0.5 shrink-0">
+                      {done ? (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                      ) : locked ? (
+                        <Lock className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: "var(--text-muted)" }}>
-                          <Clock className="h-3 w-3" />
-                          {ch.durationMinutes}m
-                        </span>
+                        <Circle className="h-4 w-4" style={{ color: course.accent }} />
                       )}
                     </div>
-                    <p className="mt-0.5 text-xs font-bold leading-snug">{ch.title}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold" style={{ color: course.accent }}>
+                          Chapter {ch.number}
+                        </span>
+                        {ch.isFreePreview ? (
+                          <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-500">
+                            FREE
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: "var(--text-muted)" }}>
+                            <Clock className="h-3 w-3" />
+                            {ch.durationMinutes}m
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs font-bold leading-snug">{ch.title}</p>
+                      {ch.module && (
+                        <p className="mt-0.5 truncate text-[10px]" style={{ color: "var(--text-muted)" }}>
+                          {ch.module}
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+        )}
 
         {/* Right Main Area: Active Chapter */}
         <main
-          className="rounded-3xl border p-6 sm:p-8 lg:col-span-8"
+          className={`rounded-3xl border p-6 sm:p-8 ${
+            activeTab === "lab" && canViewActive ? "lg:col-span-12" : "lg:col-span-8"
+          }`}
           style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}
         >
           {!canViewActive ? (
@@ -278,18 +308,45 @@ export function CourseChapterPlayer({ course }: { course: Course }) {
                   </p>
                 </div>
 
-                <Link
-                  href={activeChapter.studioHref}
-                  className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: "var(--accent)" }}
-                >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  Simulate in Circuit Studio
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("guide")}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors"
+                    style={{
+                      borderColor: activeTab === "guide" ? "var(--accent)" : "var(--border)",
+                      backgroundColor: activeTab === "guide" ? "var(--accent-soft)" : "var(--surface-muted)",
+                      color: activeTab === "guide" ? "var(--accent)" : "var(--text)",
+                    }}
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Lesson Guide
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("lab")}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90"
+                    style={{
+                      backgroundColor: activeTab === "lab" ? course.accent : "var(--accent)",
+                    }}
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    {activeTab === "lab" ? "Circuit Lab Active" : "Open Circuit Lab"}
+                  </button>
+                </div>
               </div>
 
+              {activeTab === "lab" ? (
+                <CourseLabStudio
+                  course={course}
+                  chapter={activeChapter}
+                  onBackToGuide={() => setActiveTab("guide")}
+                />
+              ) : (
+                <>
+
               {/* Components Needed */}
-              <div className="space-y-2">
+              <div className="max-h-[760px] space-y-2 overflow-y-auto pr-1">
                 <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
                   <Cpu className="h-3.5 w-3.5" style={{ color: course.accent }} />
                   Components Needed
@@ -312,7 +369,7 @@ export function CourseChapterPlayer({ course }: { course: Course }) {
 
               {/* Concept & Theory */}
               <div
-                className="space-y-1.5 rounded-2xl border p-4"
+                className="space-y-2 rounded-2xl border p-4"
                 style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-muted)" }}
               >
                 <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: course.accent }}>
@@ -320,10 +377,46 @@ export function CourseChapterPlayer({ course }: { course: Course }) {
                   How It Works
                 </h3>
                 <p className="text-sm leading-relaxed">{activeChapter.theory}</p>
+                {activeChapter.schematicExplanation && (
+                  <div className="mt-2 border-t pt-2.5 text-xs leading-relaxed" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
+                    <strong style={{ color: "var(--text)" }}>Schematic Breakdown: </strong>
+                    {activeChapter.schematicExplanation}
+                  </div>
+                )}
               </div>
 
+              {/* Lab Procedure & Expected Answer */}
+              {activeChapter.labSteps && activeChapter.labSteps.length > 0 && (
+                <div
+                  className="space-y-2.5 rounded-2xl border p-4"
+                  style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-muted)" }}
+                >
+                  <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: course.accent }}>
+                    <Play className="h-3.5 w-3.5" />
+                    Lab Procedure (Perform &amp; Measure)
+                  </h3>
+                  <ol className="list-decimal space-y-1.5 pl-4 text-xs leading-relaxed">
+                    {activeChapter.labSteps.map((step, i) => (
+                      <li key={i}>{step}</li>
+                    ))}
+                  </ol>
+                  {activeChapter.expectedAnswer && (
+                    <div
+                      className="mt-2 rounded-xl border px-3.5 py-2.5 text-xs"
+                      style={{
+                        borderColor: "#10b981",
+                        backgroundColor: "rgba(16,185,129,0.08)",
+                      }}
+                    >
+                      <strong className="text-emerald-500">Expected Answer / Observation: </strong>
+                      <span>{activeChapter.expectedAnswer}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Wiring Table */}
-              <div className="space-y-2">
+              <div className="max-h-[760px] space-y-2 overflow-y-auto pr-1">
                 <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
                   <Wrench className="h-3.5 w-3.5" style={{ color: course.accent }} />
                   Step-by-Step Wiring
@@ -353,7 +446,7 @@ export function CourseChapterPlayer({ course }: { course: Course }) {
               </div>
 
               {/* Code Walkthrough */}
-              <div className="space-y-2">
+              <div className="max-h-[760px] space-y-2 overflow-y-auto pr-1">
                 <div className="flex items-center justify-between">
                   <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
                     <Code2 className="h-3.5 w-3.5" style={{ color: course.accent }} />
@@ -384,6 +477,8 @@ export function CourseChapterPlayer({ course }: { course: Course }) {
                 </p>
                 <p className="mt-1 text-sm font-medium">{activeChapter.challenge}</p>
               </div>
+                </>
+              )}
 
               {/* Completion & Next Chapter */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5" style={{ borderColor: "var(--border)" }}>
@@ -404,7 +499,10 @@ export function CourseChapterPlayer({ course }: { course: Course }) {
                 {nextChapter && (
                   <button
                     type="button"
-                    onClick={() => setActiveChapterId(nextChapter.id)}
+                    onClick={() => {
+                      setActiveChapterId(nextChapter.id);
+                      setActiveTab("guide");
+                    }}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
                     style={{ backgroundColor: "var(--accent)" }}
                   >

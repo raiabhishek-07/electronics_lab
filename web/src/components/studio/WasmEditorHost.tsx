@@ -220,7 +220,7 @@ export function WasmEditorHost({
   const isRunning = simulationState === "running";
 
   return (
-    <div className="space-y-2">
+    <div className="flex h-full min-h-0 flex-col gap-1.5">
       {/* Single Compact 48px Studio Topbar */}
       <div
         className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 shadow-sm"
@@ -371,7 +371,9 @@ export function WasmEditorHost({
       ) : null}
 
       {/* Single Unified Seko Labs Studio Workspace */}
-      <NativeStudioWorkspace />
+      <div className="min-h-0 flex-1">
+        <NativeStudioWorkspace fullHeight />
+      </div>
 
       {inspecting ? (
         <DesignInspectorModal

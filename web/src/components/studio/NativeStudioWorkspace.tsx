@@ -67,7 +67,7 @@ const PALETTE_GROUPS: ReadonlyArray<{
   {
     id: "essentials",
     label: "Essentials",
-    types: ["breadboard", "resistor", "led", "pushbutton", "slide_switch", "potentiometer", "npn_transistor"],
+    types: ["breadboard", "resistor", "diode", "led", "pushbutton", "slide_switch", "potentiometer", "npn_transistor"],
   },
   {
     id: "mcus",
@@ -104,12 +104,15 @@ const PALETTE_GROUPS: ReadonlyArray<{
   },
   {
     id: "power_tools",
-    label: "Power & Lab Tools",
+    label: "Passives, Power & Lab Tools",
     types: [
       "battery",
       "capacitor_electrolytic",
+      "capacitor_ceramic",
+      "inductor",
       "timer555",
       "bench_psu",
+      "function_generator",
       "multimeter",
       "oscilloscope",
       "logic_analyzer",
@@ -148,7 +151,7 @@ const QUICK_STARTERS = [
  * - Smart Contextual Inspector with live sliders & Circuit Health Hints
  * - Unified Bottom Lab Dock (Serial Monitor/Plotter, Scope, Logic Analyzer, DMM/PSU)
  */
-export function NativeStudioWorkspace() {
+export function NativeStudioWorkspace({ fullHeight = false }: { fullHeight?: boolean } = {}) {
   const [searchQuery, setSearchQuery] = useState("");
   const [inspectorTab, setInspectorTab] = useState<"props" | "nets" | "code">("props");
   const [fitSignal, setFitSignal] = useState(0);
@@ -183,6 +186,7 @@ export function NativeStudioWorkspace() {
   const updatePartLabel = useStudioStore((s) => s.updatePartLabel);
   const deletePart = useStudioStore((s) => s.deletePart);
   const deleteWire = useStudioStore((s) => s.deleteWire);
+  const neatWiring = useStudioStore((s) => s.neatWiring);
   const hoverPin = useStudioStore((s) => s.hoverPin);
   const highlightNet = useStudioStore((s) => s.highlightNet);
   const selectSourceFile = useStudioStore((s) => s.selectSourceFile);
@@ -327,18 +331,20 @@ export function NativeStudioWorkspace() {
             ? "grid gap-2.5 lg:grid-cols-[1fr_270px]"
             : "grid gap-2.5 lg:grid-cols-1";
 
+  const panelHeightClass = fullHeight ? "h-full min-h-0" : "h-[calc(100vh-195px)] min-h-[540px]";
+
   return (
-    <div className="space-y-2.5">
+    <div className={fullHeight ? "flex h-full min-h-0 flex-col gap-2" : "space-y-2.5"}>
       {workspaceLayout === "ide" ? (
-        <div className="h-[calc(100vh-195px)] min-h-[540px]">
+        <div className={panelHeightClass}>
           <CodeIdePanel />
         </div>
       ) : (
-        <div className={canvasGridClass}>
+        <div className={`${canvasGridClass} ${fullHeight ? "min-h-0 flex-1" : ""}`}>
           {/* Left: Categorized Visual Component Palette */}
           {workspaceLayout === "circuit" && paletteOpen ? (
             <aside
-              className="flex h-[calc(100vh-195px)] min-h-[540px] flex-col overflow-hidden rounded-xl border"
+              className={`flex ${panelHeightClass} flex-col overflow-hidden rounded-xl border`}
               style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
             >
               <div
@@ -419,7 +425,7 @@ export function NativeStudioWorkspace() {
           ) : null}
 
           {/* Center: Full-Bleed Canvas with Floating Figma-style Pill */}
-          <div className="relative h-[calc(100vh-195px)] min-h-[540px] overflow-hidden rounded-xl border" style={{ borderColor: "var(--border)" }}>
+          <div className={`relative ${panelHeightClass} overflow-hidden rounded-xl border`} style={{ borderColor: "var(--border)" }}>
             {/* Floating Canvas Control Pill */}
             <div
               className="absolute top-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none"
@@ -549,6 +555,16 @@ export function NativeStudioWorkspace() {
                   </button>
                   <button
                     type="button"
+                    disabled={!graph || graph.wires.length === 0}
+                    onClick={neatWiring}
+                    title="Auto-route all wires neatly around components"
+                    className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold text-sky-600 hover:bg-sky-500/10 disabled:opacity-35 cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Neat Wiring
+                  </button>
+                  <button
+                    type="button"
                     onClick={newBlankDesign}
                     title="New blank canvas"
                     className="rounded p-1 cursor-pointer"
@@ -647,12 +663,12 @@ export function NativeStudioWorkspace() {
 
           {/* Right Pane: Split IDE OR Contextual Inspector */}
           {workspaceLayout === "split" ? (
-            <div className="h-[calc(100vh-195px)] min-h-[540px]">
+            <div className={panelHeightClass}>
               <CodeIdePanel />
             </div>
           ) : inspectorOpen ? (
             <aside
-              className="flex h-[calc(100vh-195px)] min-h-[540px] flex-col overflow-hidden rounded-xl border"
+              className={`flex ${panelHeightClass} flex-col overflow-hidden rounded-xl border`}
               style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
             >
               <div

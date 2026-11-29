@@ -459,4 +459,49 @@ void loop() {
     expect(snap.netVoltages[netlist.pinToNetId["7:vrx"]!]).toBeCloseTo(5.0, 1);
     expect(snap.netVoltages[netlist.pinToNetId["7:vry"]!]).toBeCloseTo(1.25, 1);
   });
+
+  it("simulates inductor, ceramic capacitor, function generator, 8-ch logic analyzer, and AC DMM", () => {
+    const graph: CircuitGraph = {
+      format: "seko-circuit-graph",
+      version: 1,
+      title: "Passives & 8-Ch Instruments",
+      notes: "",
+      nextId: 20,
+      parts: [
+        { id: 1, type: "function_generator", label: "FG1", views: { breadboard: { at: [0, 0] } }, props: { waveform: "Square", frequency: "5Hz", amplitude: "5V", offset: "2.5V", output: "ON" } },
+        { id: 2, type: "inductor", label: "L1", views: { breadboard: { at: [1000, 0] } }, props: { inductance: "10mH" } },
+        { id: 3, type: "capacitor_ceramic", label: "C1", views: { breadboard: { at: [2000, 0] } }, props: { capacitance: "100nF" } },
+        { id: 4, type: "logic_analyzer", label: "LA1", views: { breadboard: { at: [3000, 0] } }, props: { threshold: "2.0V (TTL)" } },
+        { id: 5, type: "multimeter", label: "DMM1", views: { breadboard: { at: [4000, 0] } }, props: { mode: "AC Voltage" } },
+      ],
+      wires: [
+        { id: 10, view: "breadboard", from: { part: 1, pin: "out" }, to: { part: 2, pin: "pin0" }, points: [[10, 6010], [20, 6010]] },
+        { id: 11, view: "breadboard", from: { part: 2, pin: "pin1" }, to: { part: 3, pin: "pin0" }, points: [[10, 6020], [20, 6020]] },
+        { id: 12, view: "breadboard", from: { part: 3, pin: "pin1" }, to: { part: 1, pin: "gnd" }, points: [[10, 6030], [20, 6030]] },
+        { id: 13, view: "breadboard", from: { part: 1, pin: "gnd" }, to: { part: 4, pin: "gnd" }, points: [[10, 6040], [20, 6040]] },
+        { id: 14, view: "breadboard", from: { part: 1, pin: "out" }, to: { part: 4, pin: "ch0" }, points: [[10, 6050], [20, 6050]] },
+        { id: 15, view: "breadboard", from: { part: 1, pin: "out" }, to: { part: 4, pin: "ch7" }, points: [[10, 6060], [20, 6060]] },
+        { id: 16, view: "breadboard", from: { part: 1, pin: "out" }, to: { part: 5, pin: "v" }, points: [[10, 6070], [20, 6070]] },
+        { id: 17, view: "breadboard", from: { part: 1, pin: "gnd" }, to: { part: 5, pin: "com" }, points: [[10, 6080], [20, 6080]] },
+      ],
+      library: {},
+      sourceFiles: [],
+      legacyMeta: {},
+    };
+
+    const netlist = solveCircuitNets(graph);
+    const sim = new BrowserSimulationSession();
+    const snap = sim.step(graph, netlist, 20, new Set());
+
+    // Function generator Square wave at t=0: offset 2.5 + 2.5 = 5.0V
+    expect(snap.netVoltages[netlist.pinToNetId["1:out"]!]).toBeGreaterThan(4.5);
+    // 8-channel logic analyzer captures all 8 channels (ch0 and ch7 HIGH, others LOW)
+    const sample = snap.logicAnalyzers[4]!.samples[0]!;
+    expect(sample.channels).toHaveLength(8);
+    expect(sample.channels[0]).toBe(1);
+    expect(sample.channels[7]).toBe(1);
+    expect(sample.channels[3]).toBe(0);
+    // Multimeter AC Voltage mode returns V~ formatted reading
+    expect(snap.multimeterReadings[5]).toMatch(/V~$/);
+  });
 });

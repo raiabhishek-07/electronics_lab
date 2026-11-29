@@ -38,7 +38,7 @@ export interface OscilloscopeSimState {
 
 export interface LogicChannelSample {
   timeMs: number;
-  channels: [0 | 1, 0 | 1, 0 | 1, 0 | 1];
+  channels: [0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1];
 }
 
 export interface LogicAnalyzerSimState {
@@ -84,7 +84,7 @@ export interface SimulationSnapshot {
   multimeterReadings: Record<number, string>;
   /** Rolling oscilloscope traces & measurements keyed by `part.id`. */
   oscilloscopes: Record<number, OscilloscopeSimState>;
-  /** Rolling 4-channel logic analyzer traces keyed by `part.id`. */
+  /** Rolling 8-channel logic analyzer traces keyed by `part.id`. */
   logicAnalyzers: Record<number, LogicAnalyzerSimState>;
   /** Benchtop adjustable DC power supply telemetry keyed by `part.id`. */
   benchPsuStates: Record<number, BenchPsuSimState>;

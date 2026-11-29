@@ -1,10 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -40 520 320">
-  <rect x="-45" y="-25" width="490" height="270" rx="22" fill="#0f172a" stroke="#334155" stroke-width="8"/>
-  <rect x="20" y="15" width="360" height="75" rx="10" fill="#1e293b"/>
-  <text x="200" y="62" text-anchor="middle" font-family="monospace" font-size="30" font-weight="bold" fill="#34d399">LOGIC 4-CH</text>
-  <text x="0" y="175" text-anchor="middle" font-family="monospace" font-size="24" fill="#94a3b8">C0</text>
-  <text x="100" y="175" text-anchor="middle" font-family="monospace" font-size="24" fill="#94a3b8">C1</text>
-  <text x="200" y="175" text-anchor="middle" font-family="monospace" font-size="24" fill="#94a3b8">C2</text>
-  <text x="300" y="175" text-anchor="middle" font-family="monospace" font-size="24" fill="#94a3b8">C3</text>
-  <text x="400" y="175" text-anchor="middle" font-family="monospace" font-size="24" fill="#64748b">G</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -40 920 320">
+  <rect x="-45" y="-25" width="890" height="270" rx="22" fill="#0f172a" stroke="#334155" stroke-width="8"/>
+  <rect x="20" y="15" width="760" height="75" rx="10" fill="#1e293b"/>
+  <text x="400" y="62" text-anchor="middle" font-family="monospace" font-size="30" font-weight="bold" fill="#34d399">LOGIC ANALYZER 8-CH</text>
+  <text x="0" y="175" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">C0</text>
+  <text x="100" y="175" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">C1</text>
+  <text x="200" y="175" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">C2</text>
+  <text x="300" y="175" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">C3</text>
+  <text x="400" y="175" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">C4</text>
+  <text x="500" y="175" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">C5</text>
+  <text x="600" y="175" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">C6</text>
+  <text x="700" y="175" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">C7</text>
+  <text x="800" y="175" text-anchor="middle" font-family="monospace" font-size="22" fill="#64748b">G</text>
 </svg>

@@ -23,7 +23,7 @@ export default async function EditorPage({ searchParams }: EditorPageProps) {
   const localWasmReady = hasLocalWasmBinary();
 
   return (
-    <div className="w-full px-2.5 py-2">
+    <div className="flex h-[calc(100dvh-58px)] w-full flex-col overflow-hidden px-2.5 py-1.5">
       <WasmEditorHost
         localWasmReady={localWasmReady}
         initialExample={initialExample}

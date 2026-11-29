@@ -55,6 +55,7 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
   const wireColor = useStudioStore((s) => s.wireColor);
   const selectedPartId = useStudioStore((s) => s.selectedPartId);
   const selectedWireId = useStudioStore((s) => s.selectedWireId);
+  const updateWirePoints = useStudioStore((s) => s.updateWirePoints);
   const highlightedNetId = useStudioStore((s) => s.highlightedNetId);
   const hoveredPin = useStudioStore((s) => s.hoveredPin);
   const simSnapshot = useStudioStore((s) => s.simSnapshot);
@@ -869,33 +870,61 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
         );
       } else if (part.type === "led") {
         const hex = LED_HEX_MAP[part.props?.color ?? "Red"] ?? "#ef4444";
+        const isBurned = simSnapshot.running && Boolean(simSnapshot.ledStates[part.id]?.overcurrent);
+        const domeFill = isBurned ? "#374151" : hex;
         group.add(
+          // Bent cathode (-) lead on left (x=0) and straight anode (+) lead on right (x=100)
           new Konva.Line({
-            points: [milToPx(0), 0, milToPx(50), 0],
+            points: [milToPx(0), 0, milToPx(0), milToPx(-85), milToPx(22), milToPx(-125), milToPx(22), milToPx(-185)],
             stroke: "#94a3b8",
-            strokeWidth: 3,
+            strokeWidth: 2.6,
+            lineCap: "round",
+            lineJoin: "round",
           }),
           new Konva.Line({
-            points: [milToPx(50), 0, milToPx(100), 0],
+            points: [milToPx(100), 0, milToPx(100), milToPx(-185)],
             stroke: "#94a3b8",
-            strokeWidth: 3,
+            strokeWidth: 2.6,
+            lineCap: "round",
           }),
-          new Konva.Circle({
-            x: milToPx(50),
-            y: 0,
-            radius: 14,
-            fill: hex,
-            opacity: 0.9,
+          // 5mm Dome LED body + base rim
+          new Konva.Rect({
+            x: milToPx(-25),
+            y: milToPx(-285),
+            width: milToPx(150),
+            height: milToPx(105),
+            cornerRadius: [milToPx(75), milToPx(75), milToPx(6), milToPx(6)],
+            fill: domeFill,
+            opacity: isBurned ? 0.95 : 0.88,
             stroke: isSelected ? "#38bdf8" : "#0f172a",
-            strokeWidth: isSelected ? 3 : 1.5,
+            strokeWidth: isSelected ? 2.5 : 1.2,
+          }),
+          new Konva.Rect({
+            x: milToPx(-35),
+            y: milToPx(-190),
+            width: milToPx(170),
+            height: milToPx(22),
+            cornerRadius: 3,
+            fill: domeFill,
+            stroke: "#0f172a",
+            strokeWidth: 1,
+          }),
+          // Specular dome highlight
+          new Konva.Circle({
+            x: milToPx(22),
+            y: milToPx(-250),
+            radius: milToPx(18),
+            fill: isBurned ? "#111827" : "#ffffff",
+            opacity: isBurned ? 0.65 : 0.38,
+            listening: false,
           }),
           new Konva.Text({
             x: milToPx(-40),
-            y: -29,
+            y: milToPx(-355),
             text: part.label,
-            fontSize: 11,
+            fontSize: 10,
             fontStyle: "bold",
-            fill: "#cbd5e1",
+            fill: "#475569",
           })
         );
       } else if (part.type === "battery") {
@@ -992,13 +1021,54 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
       if (simSnapshot.running) {
         if (part.type === "led") {
           const ledState = simSnapshot.ledStates[part.id];
-          if (ledState && ledState.brightness > 0.06) {
+          if (ledState?.overcurrent) {
+            // Burned / overcurrent visual: scorched crack + rising animated smoke puffs
+            const t = (simSnapshot.simTimeMs % 1500) / 1500;
+            group.add(
+              // Ember spark inside burned dome
+              new Konva.Line({
+                points: [
+                  milToPx(30), milToPx(-265),
+                  milToPx(55), milToPx(-240),
+                  milToPx(42), milToPx(-220),
+                  milToPx(70), milToPx(-200),
+                ],
+                stroke: "#f97316",
+                strokeWidth: 2.2,
+                lineCap: "round",
+                listening: false,
+              }),
+              // Rising smoke puffs
+              ...[0, 1, 2, 3].map((idx) => {
+                const phase = (t + idx * 0.25) % 1;
+                const sx = milToPx(50 + Math.sin(phase * Math.PI * 2 + idx) * 28);
+                const sy = milToPx(-310 - phase * 240);
+                return new Konva.Circle({
+                  x: sx,
+                  y: sy,
+                  radius: 6 + phase * 12,
+                  fill: idx % 2 === 0 ? "#64748b" : "#94a3b8",
+                  opacity: (1 - phase) * 0.65,
+                  listening: false,
+                });
+              }),
+              new Konva.Text({
+                x: milToPx(-35),
+                y: milToPx(-540),
+                text: `🔥 BURNED (${ledState.currentMa.toFixed(0)}mA)`,
+                fontSize: 10,
+                fontStyle: "bold",
+                fill: "#ef4444",
+                listening: false,
+              })
+            );
+          } else if (ledState && ledState.brightness > 0.05) {
             const hex = LED_HEX_MAP[part.props?.color ?? "Red"] ?? "#ef4444";
-            const glowRadius = 24 + Math.min(28, ledState.brightness * 22);
+            const glowRadius = 24 + Math.min(30, ledState.brightness * 24);
             group.add(
               new Konva.Circle({
                 x: milToPx(50),
-                y: milToPx(-280),
+                y: milToPx(-240),
                 radius: glowRadius,
                 fillRadialGradientStartPoint: { x: 0, y: 0 },
                 fillRadialGradientStartRadius: 2,
@@ -1006,25 +1076,15 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
                 fillRadialGradientEndRadius: glowRadius,
                 fillRadialGradientColorStops: [
                   0,
+                  "#ffffff",
+                  0.22,
                   hex,
-                  0.45,
+                  0.55,
                   `${hex}99`,
                   1,
                   `${hex}00`,
                 ],
                 listening: false,
-              })
-            );
-          }
-          if (ledState?.overcurrent) {
-            group.add(
-              new Konva.Text({
-                x: milToPx(50),
-                y: milToPx(-470),
-                text: `⚠ ${ledState.currentMa.toFixed(0)}mA`,
-                fontSize: 11,
-                fontStyle: "bold",
-                fill: "#ef4444",
               })
             );
           }
@@ -1351,6 +1411,9 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
       };
 
       const wireShape = new Konva.Shape({
+        stroke: strokeColor,
+        strokeWidth: 18,
+        hitStrokeWidth: 18,
         sceneFunc: (ctx) => {
           // Subtle outer insulation rim for Fritzing/Wokwi depth
           traceRoundedPath(ctx);
@@ -1379,9 +1442,21 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
         },
         hitFunc: (ctx, shape) => {
           traceRoundedPath(ctx);
-          ctx.lineWidth = 14;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
           ctx.strokeShape(shape);
         },
+      });
+
+      wireShape.on("mouseenter", () => {
+        if (toolMode === "select" && stageRef.current) {
+          stageRef.current.container().style.cursor = "pointer";
+        }
+      });
+      wireShape.on("mouseleave", () => {
+        if (stageRef.current) {
+          stageRef.current.container().style.cursor = "default";
+        }
       });
 
       wireShape.on("click tap", (evt) => {
@@ -1392,6 +1467,95 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
       });
 
       wiresLayer.add(wireShape);
+
+      // Render freely movable square handles when selected (bend vertices + segment midpoints)
+      if (isSelected && toolMode === "select") {
+        // 1. Segment midpoint handles (drag to pull out a new bend anywhere)
+        for (let segIdx = 0; segIdx < pxPts.length - 1; segIdx++) {
+          const a = pxPts[segIdx]!;
+          const b = pxPts[segIdx + 1]!;
+          if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 14) continue;
+          const mx = (a[0] + b[0]) / 2;
+          const my = (a[1] + b[1]) / 2;
+
+          const midHandle = new Konva.Rect({
+            x: mx - 4.5,
+            y: my - 4.5,
+            width: 9,
+            height: 9,
+            cornerRadius: 2,
+            fill: "#e0f2fe",
+            stroke: "#0284c7",
+            strokeWidth: 1.5,
+            draggable: true,
+          });
+
+          midHandle.on("mouseenter", () => {
+            if (stageRef.current) stageRef.current.container().style.cursor = "grab";
+          });
+          midHandle.on("mouseleave", () => {
+            if (stageRef.current) stageRef.current.container().style.cursor = "default";
+          });
+          midHandle.on("click tap", (evt) => {
+            evt.cancelBubble = true;
+          });
+          midHandle.on("dragend", () => {
+            const nx = Math.round(pxToMil(midHandle.x() + 4.5) / GRID_MILS) * GRID_MILS;
+            const ny = Math.round(pxToMil(midHandle.y() + 4.5) / GRID_MILS) * GRID_MILS;
+            const nextPts = [
+              ...wire.points.slice(0, segIdx + 1),
+              [nx, ny] as DezPoint,
+              ...wire.points.slice(segIdx + 1),
+            ];
+            updateWirePoints(wire.id, nextPts);
+          });
+
+          wiresLayer.add(midHandle);
+        }
+
+        // 2. Existing intermediate bend handles (drag to reposition, double-click to remove)
+        for (let ptIdx = 1; ptIdx < pxPts.length - 1; ptIdx++) {
+          const [px, py] = pxPts[ptIdx]!;
+          const bendHandle = new Konva.Rect({
+            x: px - 5.5,
+            y: py - 5.5,
+            width: 11,
+            height: 11,
+            cornerRadius: 2,
+            fill: "#0284c7",
+            stroke: "#ffffff",
+            strokeWidth: 1.8,
+            draggable: true,
+          });
+
+          bendHandle.on("mouseenter", () => {
+            if (stageRef.current) stageRef.current.container().style.cursor = "move";
+          });
+          bendHandle.on("mouseleave", () => {
+            if (stageRef.current) stageRef.current.container().style.cursor = "default";
+          });
+          bendHandle.on("click tap", (evt) => {
+            evt.cancelBubble = true;
+          });
+          bendHandle.on("dblclick dbltap", (evt) => {
+            evt.cancelBubble = true;
+            if (wire.points.length > 2) {
+              const nextPts = wire.points.filter((_, idx) => idx !== ptIdx);
+              updateWirePoints(wire.id, nextPts);
+            }
+          });
+          bendHandle.on("dragend", () => {
+            const nx = Math.round(pxToMil(bendHandle.x() + 5.5) / GRID_MILS) * GRID_MILS;
+            const ny = Math.round(pxToMil(bendHandle.y() + 5.5) / GRID_MILS) * GRID_MILS;
+            const nextPts = wire.points.map((pt, idx) =>
+              idx === ptIdx ? ([nx, ny] as DezPoint) : pt
+            );
+            updateWirePoints(wire.id, nextPts);
+          });
+
+          wiresLayer.add(bendHandle);
+        }
+      }
     }
 
     worldPinPositionsRef.current = allWorldPins;
@@ -1418,6 +1582,7 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
     svgTick,
     togglePressedPart,
     toolMode,
+    updateWirePoints,
     activeWireStart,
   ]);
 
