@@ -20,21 +20,30 @@ export default function DocsPage() {
       </header>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-bold">1. Three Linked Views</h2>
+        <h2 className="text-xl font-bold">1. Two Linked Views</h2>
         <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
-          Every component has independent placement in <b>Breadboard</b>, <b>Schematic</b>, and <b>PCB</b> views.
-          Connections made in any view count everywhere—unwired connections in the other views show up as dashed{" "}
-          <b>ratsnest</b> lines that you can click to route.
+          Every component is synchronized across <b>Breadboard</b> and <b>Schematic</b> views.
+          Wiring created in either view automatically updates the unified electrical netlist and live simulation.
         </p>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-bold">2. Live Simulation &amp; Arduino Sketches</h2>
+        <h2 className="text-xl font-bold">2. Live Simulation, Lab Dock &amp; Blockly/Monaco IDE</h2>
         <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
-          Press <b>Simulate</b> to run the 1 ms transient Modified Nodal Analysis solver. Resistors, capacitors,
-          LEDs, 555 timers, 74HC/CD4000 logic, op-amps, comparators, regulators, and multimeters simulate in real time.
-          Microcontroller boards (Arduino, ESP32, Pico, STM32) execute embedded Arduino C/C++ sketches line-by-line via
-          the built-in bytecode VM.
+          Press <b>Simulate</b> to run the transient Modified Nodal Analysis (MNA) solver alongside the{" "}
+          <b>Blockly + Monaco C++ IDE</b>. Inspect live waveforms and telemetry in the bottom <b>Lab Dock</b>{" "}
+          (<b>Serial Monitor &amp; Plotter</b>, <b>2-Ch Oscilloscope</b>, <b>4-Ch Logic Analyzer</b>,{" "}
+          <b>Multi-Mode DMM</b>, and <b>Bench DC PSU</b>).
+        </p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">3. 100% Browser-to-Hardware USB Upload</h2>
+        <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+          Click <b>Upload / USB</b> in Chrome or Edge to compile Arduino Uno sketches directly in browser memory to
+          ATmega328P Intel <code>.hex</code> and flash over WebSerial STK500v1 (<code>115200</code> /{" "}
+          <code>57600</code> baud), or flash precompiled <code>.hex</code> (Uno) and <code>.bin</code> (ESP32) files
+          with zero local CLI tools.
         </p>
       </section>
 

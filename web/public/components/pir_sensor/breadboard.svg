@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -380 440 440">
+  <rect x="-100" y="-360" width="400" height="320" rx="18" fill="#15803d" stroke="#166534" stroke-width="6"/>
+  <!-- White Geodesic Fresnel Dome -->
+  <circle cx="100" cy="-200" r="130" fill="#f8fafc" stroke="#cbd5e1" stroke-width="8"/>
+  <circle cx="100" cy="-200" r="95" fill="none" stroke="#e2e8f0" stroke-width="4"/>
+  <circle cx="100" cy="-200" r="55" fill="none" stroke="#e2e8f0" stroke-width="4"/>
+  <text x="100" y="-190" text-anchor="middle" font-family="monospace" font-size="34" font-weight="bold" fill="#475569">PIR</text>
+  <rect x="-25" y="-30" width="250" height="50" rx="6" fill="#111827"/>
+</svg>

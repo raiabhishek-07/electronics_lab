@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -50 1500 700">
+  <rect x="-80" y="-30" width="1460" height="660" rx="24" fill="#15803d" stroke="#166534" stroke-width="10"/>
+  <rect x="20" y="35" width="1260" height="450" rx="14" fill="#0f172a" stroke="#334155" stroke-width="8"/>
+  <rect x="75" y="80" width="1150" height="360" rx="8" fill="#1e3a8a"/>
+  <text x="650" y="545" text-anchor="middle" font-family="monospace" font-size="36" font-weight="bold" fill="#dcfce7">16x2 I2C LCD</text>
+  <rect x="-10" y="595" width="20" height="45" fill="#eab308"/>
+  <rect x="90" y="595" width="20" height="45" fill="#eab308"/>
+  <rect x="190" y="595" width="20" height="45" fill="#eab308"/>
+  <rect x="290" y="595" width="20" height="45" fill="#eab308"/>
+</svg>

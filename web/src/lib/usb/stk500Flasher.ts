@@ -122,13 +122,20 @@ async function sendAndExpectSync(
   }
 }
 
+export interface FlashOptions {
+  baudMode?: "auto" | "115200" | "57600";
+  onLog?: (line: string) => void;
+}
+
 async function attemptFlashAtBaud(
   port: FlashSerialPortLike,
   baudRate: number,
   pages: ReturnType<typeof parseIntelHex>["pages"],
   totalBytes: number,
-  onProgress?: (progress: FlashProgress) => void
+  onProgress?: (progress: FlashProgress) => void,
+  onLog?: (line: string) => void
 ): Promise<boolean> {
+  onLog?.(`[USB] Opening serial port @ ${baudRate} baud...`);
   onProgress?.({
     phase: "reset",
     percent: 5,
@@ -148,6 +155,7 @@ async function attemptFlashAtBaud(
   try {
     // Standard avrdude DTR/RTS reset pulse for ATmega328P 100nF reset capacitor
     if (port.setSignals) {
+      onLog?.("[USB] Pulsing DTR/RTS low -> high to enter Optiboot...");
       await port.setSignals({ dataTerminalReady: false, requestToSend: false });
       await sleep(250);
       await port.setSignals({ dataTerminalReady: true, requestToSend: true });
@@ -166,12 +174,21 @@ async function attemptFlashAtBaud(
       try {
         await sendAndExpectSync(writer, reader, new Uint8Array([STK_GET_SYNC, CRC_EOP]), 180);
         synced = true;
+        onLog?.(`[STK500] Synced on attempt ${attempt + 1} @ ${baudRate} baud (0x14 0x10).`);
         break;
-      } catch {
+      } catch (err) {
+        if (attempt === 0 || attempt === 11) {
+          onLog?.(
+            `[STK500] Attempt ${attempt + 1}/12 @ ${baudRate}: ${
+              err instanceof Error ? err.message : "no response"
+            }`
+          );
+        }
         await sleep(50);
       }
     }
     if (!synced) {
+      onLog?.(`[STK500] Failed to sync @ ${baudRate} baud.`);
       return false;
     }
 
@@ -208,6 +225,7 @@ async function attemptFlashAtBaud(
     }
 
     await sendAndExpectSync(writer, reader, new Uint8Array([STK_LEAVE_PROGMODE, CRC_EOP]));
+    onLog?.(`[STK500] Left progmode cleanly. Flashed ${totalBytes} bytes (${pages.length} pages).`);
 
     onProgress?.({
       phase: "done",
@@ -238,12 +256,23 @@ async function attemptFlashAtBaud(
 export async function flashHexToArduinoUno(
   port: FlashSerialPortLike,
   hexText: string,
-  onProgress?: (progress: FlashProgress) => void
+  onProgress?: (progress: FlashProgress) => void,
+  options?: FlashOptions
 ): Promise<{ totalBytes: number; pageCount: number }> {
   const parsed = parseIntelHex(hexText, 128, 32256);
+  const baudMode = options?.baudMode ?? "auto";
+  const bauds =
+    baudMode === "115200" ? [115200] : baudMode === "57600" ? [57600] : [115200, 57600];
 
-  for (const baud of [115200, 57600]) {
-    const ok = await attemptFlashAtBaud(port, baud, parsed.pages, parsed.totalBytes, onProgress);
+  for (const baud of bauds) {
+    const ok = await attemptFlashAtBaud(
+      port,
+      baud,
+      parsed.pages,
+      parsed.totalBytes,
+      onProgress,
+      options?.onLog
+    );
     if (ok) {
       return {
         totalBytes: parsed.totalBytes,
@@ -253,6 +282,6 @@ export async function flashHexToArduinoUno(
   }
 
   throw new Error(
-    "Could not sync with Arduino bootloader at 115200 or 57600 baud. Close Arduino IDE Serial Monitor, check USB cable, or press the board RESET button right before clicking Compile & Upload."
+    `Could not sync with Arduino bootloader (${bauds.join(" / ")} baud). Close Arduino IDE Serial Monitor, check USB cable, or press the board RESET button right before clicking Compile & Upload.`
   );
 }

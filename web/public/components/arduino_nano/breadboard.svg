@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -140 760 1680">
+  <defs>
+    <linearGradient id="nanoPcb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#0c4a6e"/>
+    </linearGradient>
+  </defs>
+  <!-- Nano PCB Body -->
+  <rect x="-60" y="-60" width="720" height="1540" rx="22" fill="url(#nanoPcb)" stroke="#115e59" stroke-width="8"/>
+  <!-- 4 Corner Mounting Holes -->
+  <circle cx="-25" cy="-25" r="20" fill="#0f172a" stroke="#eab308" stroke-width="4"/>
+  <circle cx="625" cy="-25" r="20" fill="#0f172a" stroke="#eab308" stroke-width="4"/>
+  <circle cx="-25" cy="1445" r="20" fill="#0f172a" stroke="#eab308" stroke-width="4"/>
+  <circle cx="625" cy="1445" r="20" fill="#0f172a" stroke="#eab308" stroke-width="4"/>
+  <!-- Black Pin Header Connector Strips -->
+  <rect x="-38" y="-40" width="76" height="1480" rx="10" fill="#111827" stroke="#374151" stroke-width="4"/>
+  <rect x="562" y="-40" width="76" height="1480" rx="10" fill="#111827" stroke="#374151" stroke-width="4"/>
+  <!-- Pin Sockets (Left & Right) -->
+  <g fill="#1f2937" stroke="#eab308" stroke-width="5">
+    <circle cx="0" cy="0" r="18"/><circle cx="0" cy="100" r="18"/><circle cx="0" cy="200" r="18"/><circle cx="0" cy="300" r="18"/><circle cx="0" cy="400" r="18"/>
+    <circle cx="0" cy="500" r="18"/><circle cx="0" cy="600" r="18"/><circle cx="0" cy="700" r="18"/><circle cx="0" cy="800" r="18"/><circle cx="0" cy="900" r="18"/>
+    <circle cx="0" cy="1000" r="18"/><circle cx="0" cy="1100" r="18"/><circle cx="0" cy="1200" r="18"/><circle cx="0" cy="1300" r="18"/><circle cx="0" cy="1400" r="18"/>
+    <circle cx="600" cy="0" r="18"/><circle cx="600" cy="100" r="18"/><circle cx="600" cy="200" r="18"/><circle cx="600" cy="300" r="18"/><circle cx="600" cy="400" r="18"/>
+    <circle cx="600" cy="500" r="18"/><circle cx="600" cy="600" r="18"/><circle cx="600" cy="700" r="18"/><circle cx="600" cy="800" r="18"/><circle cx="600" cy="900" r="18"/>
+    <circle cx="600" cy="1000" r="18"/><circle cx="600" cy="1100" r="18"/><circle cx="600" cy="1200" r="18"/><circle cx="600" cy="1300" r="18"/><circle cx="600" cy="1400" r="18"/>
+  </g>
+  <!-- Left Pin Silkscreen Labels -->
+  <g font-family="monospace" font-size="24" font-weight="bold" fill="#f8fafc" text-anchor="start">
+    <text x="50" y="8">D13</text><text x="50" y="108">3V3</text><text x="50" y="208">REF</text><text x="50" y="308">A0</text><text x="50" y="408">A1</text>
+    <text x="50" y="508">A2</text><text x="50" y="608">A3</text><text x="50" y="708">A4</text><text x="50" y="808">A5</text><text x="50" y="908">A6</text>
+    <text x="50" y="1008">A7</text><text x="50" y="1108">5V</text><text x="50" y="1208">RST</text><text x="50" y="1308">GND</text><text x="50" y="1408">VIN</text>
+  </g>
+  <!-- Right Pin Silkscreen Labels -->
+  <g font-family="monospace" font-size="24" font-weight="bold" fill="#f8fafc" text-anchor="end">
+    <text x="550" y="8">D12</text><text x="550" y="108">D11</text><text x="550" y="208">D10</text><text x="550" y="308">D9</text><text x="550" y="408">D8</text>
+    <text x="550" y="508">D7</text><text x="550" y="608">D6</text><text x="550" y="708">D5</text><text x="550" y="808">D4</text><text x="550" y="908">D3</text>
+    <text x="550" y="1008">D2</text><text x="550" y="1108">GND</text><text x="550" y="1208">RST</text><text x="550" y="1308">RX0</text><text x="550" y="1408">TX1</text>
+  </g>
+  <!-- Mini-USB Connector at Top -->
+  <rect x="195" y="-120" width="210" height="240" rx="10" fill="#cbd5e1" stroke="#475569" stroke-width="6"/>
+  <rect x="225" y="-95" width="150" height="180" rx="6" fill="#94a3b8"/>
+  <!-- ATmega328P TQFP-32 rotated 45 deg -->
+  <rect x="210" y="290" width="180" height="180" rx="8" fill="#0f172a" stroke="#475569" stroke-width="5" transform="rotate(45 300 380)"/>
+  <text x="300" y="388" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">328P</text>
+  <!-- 16MHz Crystal -->
+  <rect x="415" y="540" width="90" height="36" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="3" transform="rotate(-35 460 558)"/>
+  <!-- Tactile RESET Button -->
+  <rect x="240" y="690" width="120" height="90" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+  <circle cx="300" cy="735" r="24" fill="#cbd5e1" stroke="#475569" stroke-width="3"/>
+  <!-- Status SMD LEDs: L, PWR, RX, TX -->
+  <rect x="145" y="920" width="28" height="44" rx="4" fill="#f59e0b"/>
+  <rect x="240" y="920" width="28" height="44" rx="4" fill="#22c55e"/>
+  <rect x="335" y="920" width="28" height="44" rx="4" fill="#eab308"/>
+  <rect x="430" y="920" width="28" height="44" rx="4" fill="#eab308"/>
+  <text x="159" y="995" text-anchor="middle" font-family="monospace" font-size="20" fill="#e2e8f0">L</text>
+  <text x="254" y="995" text-anchor="middle" font-family="monospace" font-size="20" fill="#e2e8f0">ON</text>
+  <text x="349" y="995" text-anchor="middle" font-family="monospace" font-size="20" fill="#e2e8f0">RX</text>
+  <text x="444" y="995" text-anchor="middle" font-family="monospace" font-size="20" fill="#e2e8f0">TX</text>
+  <!-- Silkscreen -->
+  <text x="300" y="1140" text-anchor="middle" font-family="sans-serif" font-size="44" font-weight="bold" fill="#f8fafc">NANO</text>
+  <text x="300" y="1185" text-anchor="middle" font-family="monospace" font-size="24" fill="#bae6fd">ARDUINO V3</text>
+  <!-- 6-pin ICSP Header -->
+  <rect x="210" y="1280" width="180" height="130" rx="8" fill="#0f172a" stroke="#334155" stroke-width="4"/>
+  <circle cx="245" cy="1315" r="12" fill="#eab308"/>
+  <circle cx="300" cy="1315" r="12" fill="#eab308"/>
+  <circle cx="355" cy="1315" r="12" fill="#eab308"/>
+  <circle cx="245" cy="1375" r="12" fill="#eab308"/>
+  <circle cx="300" cy="1375" r="12" fill="#eab308"/>
+  <circle cx="355" cy="1375" r="12" fill="#eab308"/>
+</svg>

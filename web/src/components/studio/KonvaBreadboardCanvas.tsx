@@ -66,6 +66,7 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
   const movePart = useStudioStore((s) => s.movePart);
   const addWire = useStudioStore((s) => s.addWire);
   const rotatePart = useStudioStore((s) => s.rotatePart);
+  const updatePartProp = useStudioStore((s) => s.updatePartProp);
   const deletePart = useStudioStore((s) => s.deletePart);
   const deleteWire = useStudioStore((s) => s.deleteWire);
   const togglePressedPart = useStudioStore((s) => s.togglePressedPart);
@@ -601,6 +602,41 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
           togglePressedPart(part.id);
           return;
         }
+        if (part.type === "slide_switch") {
+          evt.cancelBubble = true;
+          const nextPos = part.props?.position === "right" ? "left" : "right";
+          updatePartProp(part.id, "position", nextPos);
+          selectPart(part.id);
+          return;
+        }
+        if (simSnapshot.running && part.type === "potentiometer") {
+          evt.cancelBubble = true;
+          const steps = ["0%", "25%", "50%", "75%", "100%"];
+          const idx = steps.indexOf(part.props?.position ?? "50%");
+          updatePartProp(part.id, "position", steps[(idx + 1) % steps.length]!);
+          return;
+        }
+        if (simSnapshot.running && part.type === "ldr") {
+          evt.cancelBubble = true;
+          const steps = ["10", "50", "300", "700", "1000"];
+          const idx = steps.indexOf(part.props?.lux ?? "300");
+          updatePartProp(part.id, "lux", steps[(idx + 1) % steps.length]!);
+          return;
+        }
+        const boolToggleKey: Record<string, string> = {
+          pir_sensor: "motion",
+          touch_sensor: "touched",
+          vibration_sensor: "vibrating",
+          flame_sensor: "flameDetected",
+          joystick: "pressed",
+        };
+        const toggleProp = boolToggleKey[part.type];
+        if (simSnapshot.running && toggleProp) {
+          evt.cancelBubble = true;
+          const next = part.props?.[toggleProp] === "true" ? "false" : "true";
+          updatePartProp(part.id, toggleProp, next);
+          return;
+        }
         if (toolMode === "select") {
           evt.cancelBubble = true;
           selectPart(part.id);
@@ -1110,6 +1146,113 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
               })
             );
           }
+        } else if (part.type === "traffic_light") {
+          const vGnd = simSnapshot.netVoltages[netlist.pinToNetId[`${part.id}:gnd`] ?? ""] ?? 0;
+          const lights: Array<[string, number, number, string]> = [
+            ["r", -310, 1.75, "#ef4444"],
+            ["y", -210, 2.0, "#facc15"],
+            ["g", -110, 2.1, "#22c55e"],
+          ];
+          for (const [pinId, cy, vf, color] of lights) {
+            const vA = simSnapshot.netVoltages[netlist.pinToNetId[`${part.id}:${pinId}`] ?? ""] ?? 0;
+            if (vA - vGnd >= vf) {
+              group.add(
+                new Konva.Circle({
+                  x: milToPx(150),
+                  y: milToPx(cy),
+                  radius: 16,
+                  fill: color,
+                  opacity: 0.72,
+                  shadowColor: color,
+                  shadowBlur: 18,
+                  listening: false,
+                })
+              );
+            }
+          }
+        } else if (part.type === "relay_module") {
+          const vVcc = simSnapshot.netVoltages[netlist.pinToNetId[`${part.id}:vcc`] ?? ""] ?? 0;
+          const vGnd = simSnapshot.netVoltages[netlist.pinToNetId[`${part.id}:gnd`] ?? ""] ?? 0;
+          const vIn = simSnapshot.netVoltages[netlist.pinToNetId[`${part.id}:in`] ?? ""] ?? 0;
+          const isActiveLow = part.props?.trigger === "active_low";
+          const energized = vVcc - vGnd >= 3.5 && (isActiveLow ? vIn - vGnd < 1.5 : vIn - vGnd >= 2.5);
+          if (energized) {
+            group.add(
+              new Konva.Circle({
+                x: milToPx(245),
+                y: milToPx(276),
+                radius: 6,
+                fill: "#22c55e",
+                shadowColor: "#22c55e",
+                shadowBlur: 12,
+                listening: false,
+              })
+            );
+          }
+        } else if (part.type === "lcd_16x2") {
+          const lcd = simSnapshot.lcdDisplays[part.id];
+          if (lcd?.powered) {
+            group.add(
+              new Konva.Rect({
+                x: milToPx(75),
+                y: milToPx(80),
+                width: milToPx(1150),
+                height: milToPx(360),
+                cornerRadius: 3,
+                fill: "#2563eb",
+                listening: false,
+              }),
+              new Konva.Text({
+                x: milToPx(110),
+                y: milToPx(130),
+                text: `${lcd.line1}\n${lcd.line2}`,
+                fontSize: 16,
+                fontFamily: "monospace",
+                fontStyle: "bold",
+                fill: "#eff6ff",
+                lineHeight: 1.4,
+                listening: false,
+              })
+            );
+          }
+        } else if (part.type === "seven_seg") {
+          const segs = simSnapshot.sevenSegStates[part.id] ?? {};
+          const segCoords: Record<string, number[]> = {
+            a: [milToPx(120), milToPx(-185), milToPx(260), milToPx(-185)],
+            f: [milToPx(110), milToPx(-175), milToPx(110), milToPx(-85)],
+            b: [milToPx(270), milToPx(-175), milToPx(270), milToPx(-85)],
+            g: [milToPx(120), milToPx(-75), milToPx(260), milToPx(-75)],
+            e: [milToPx(110), milToPx(-65), milToPx(110), milToPx(25)],
+            c: [milToPx(270), milToPx(-65), milToPx(270), milToPx(25)],
+            d: [milToPx(120), milToPx(35), milToPx(260), milToPx(35)],
+          };
+          for (const [k, pts] of Object.entries(segCoords)) {
+            if (segs[k]) {
+              group.add(
+                new Konva.Line({
+                  points: pts,
+                  stroke: "#ef4444",
+                  strokeWidth: 4.5,
+                  lineCap: "round",
+                  listening: false,
+                })
+              );
+            }
+          }
+        } else if (part.type === "dc_motor") {
+          const mot = simSnapshot.motorStates[part.id];
+          if (mot && Math.abs(mot.rpm) > 0) {
+            group.add(
+              new Konva.Text({
+                x: milToPx(-40),
+                y: milToPx(-330),
+                text: `⚙ ${mot.rpm} RPM`,
+                fontSize: 11,
+                fontStyle: "bold",
+                fill: "#0284c7",
+              })
+            );
+          }
         } else if (part.type === "pushbutton" && pressedPartIds.includes(part.id)) {
           group.add(
             new Konva.Circle({
@@ -1264,6 +1407,7 @@ export function KonvaBreadboardCanvas({ fitSignal = 0 }: KonvaBreadboardCanvasPr
     hoverPin,
     hoveredPin,
     movePart,
+    updatePartProp,
     netlist,
     pressedPartIds,
     selectPart,

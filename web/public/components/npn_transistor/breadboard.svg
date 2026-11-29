@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -200 340 260">
+  <rect x="-10" y="-60" width="20" height="75" fill="#94a3b8"/>
+  <rect x="90" y="-60" width="20" height="75" fill="#94a3b8"/>
+  <rect x="190" y="-60" width="20" height="75" fill="#94a3b8"/>
+  <path d="M10 -60 L10 -150 A90 50 0 0 1 190 -150 L190 -60 Z" fill="#1e293b" stroke="#475569" stroke-width="6"/>
+  <text x="100" y="-95" text-anchor="middle" font-family="monospace" font-size="30" font-weight="bold" fill="#e2e8f0">2N2222</text>
+</svg>

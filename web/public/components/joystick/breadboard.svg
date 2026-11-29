@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -440 560 500">
+  <rect x="-60" y="-420" width="520" height="430" rx="22" fill="#0f172a" stroke="#334155" stroke-width="8"/>
+  <!-- Gimbal & Thumb Cap -->
+  <rect x="60" y="-350" width="280" height="280" rx="24" fill="#334155" stroke="#64748b" stroke-width="5"/>
+  <circle cx="200" cy="-210" r="105" fill="#1e293b" stroke="#94a3b8" stroke-width="6"/>
+  <circle cx="200" cy="-210" r="65" fill="#020617"/>
+  <rect x="-25" y="-30" width="450" height="50" rx="6" fill="#111827"/>
+  <text x="200" y="-48" text-anchor="middle" font-family="monospace" font-size="22" font-weight="bold" fill="#94a3b8">JOYSTICK</text>
+</svg>

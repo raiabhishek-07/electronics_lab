@@ -138,6 +138,26 @@ function registerGeneratorHandlers(): void {
     return [`map(${v}, ${il}, ${ih}, ${ol}, ${oh})`, Order.ATOMIC];
   };
 
+  gen.forBlock["seko_servo_write"] = (block) => {
+    const pin = block.getFieldValue("PIN");
+    const angle = gen.valueToCode(block, "ANGLE", Order.NONE) || "90";
+    return `sekoServo.attach(${pin});\nsekoServo.write(${angle});\n`;
+  };
+
+  gen.forBlock["seko_tone"] = (block) => {
+    const pin = block.getFieldValue("PIN");
+    const freq = gen.valueToCode(block, "FREQ", Order.NONE) || "440";
+    return `tone(${pin}, ${freq});\n`;
+  };
+
+  gen.forBlock["seko_no_tone"] = (block) => {
+    const pin = block.getFieldValue("PIN");
+    return `noTone(${pin});\n`;
+  };
+
+  gen.forBlock["seko_serial_available"] = () => ["Serial.available()", Order.ATOMIC];
+  gen.forBlock["seko_serial_read"] = () => ["Serial.read()", Order.ATOMIC];
+
   // Standard Logic / Loops / Math / Text / Variables
   gen.forBlock["controls_if"] = (block) => {
     let n = 0;

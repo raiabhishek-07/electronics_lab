@@ -36,7 +36,7 @@ export interface ComponentBounds2D {
 }
 
 export interface ComponentSimulationMeta {
-  engine: "spice" | "digital" | "avr8" | "esp32" | "instrument" | "passive-structural";
+  engine: "spice" | "digital" | "avr8" | "esp32" | "esp8266" | "instrument" | "passive-structural";
   type: string;
   defaultParams?: Record<string, number | string>;
 }

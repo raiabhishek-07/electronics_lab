@@ -418,9 +418,12 @@ export function createStudioStore() {
           breadboard: { at: snapped },
           ...(manifest?.isBreadboard ? {} : { schematic: { at: snapped } }),
         },
-        ...(type === "arduino_uno" || type === "esp32_devkit"
+        ...(type === "arduino_uno" ||
+        type === "arduino_nano" ||
+        type === "esp32_devkit" ||
+        type === "esp8266_nodemcu"
           ? {
-              code: `// ${manifest?.name ?? type} Sketch\nvoid setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(500);\n  digitalWrite(13, LOW);\n  delay(500);\n}\n`,
+              code: `// ${manifest?.name ?? type} Sketch\nvoid setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(500);\n  digitalWrite(LED_BUILTIN, LOW);\n  delay(500);\n}\n`,
             }
           : {}),
       };

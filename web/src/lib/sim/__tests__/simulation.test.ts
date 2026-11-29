@@ -310,4 +310,153 @@ void loop() {
     expect(snap.oscilloscopes[4]?.ch1Stats?.max).toBeGreaterThan(9.8);
     expect(snap.logicAnalyzers[5]?.samples[0]?.channels[0]).toBe(1);
   });
+
+  it("simulates NPN transistor motor driver, 7-segment display, and 16x2 I2C LCD output", () => {
+    const sketch = `
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+void setup() {
+  pinMode(4, OUTPUT);
+  pinMode(5, OUTPUT);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Motor: ON");
+}
+void loop() {
+  digitalWrite(4, HIGH);
+  digitalWrite(5, HIGH);
+  delay(20);
+}
+`;
+    const graph: CircuitGraph = {
+      format: "seko-circuit-graph",
+      version: 1,
+      title: "LCD + NPN + Motor + 7Seg",
+      notes: "",
+      nextId: 20,
+      parts: [
+        { id: 1, type: "arduino_uno", label: "UNO1", views: { breadboard: { at: [0, 0] } }, props: {} },
+        { id: 2, type: "npn_transistor", label: "Q1", views: { breadboard: { at: [400, 0] } }, props: {} },
+        { id: 3, type: "dc_motor", label: "M1", views: { breadboard: { at: [700, 0] } }, props: {} },
+        { id: 4, type: "seven_seg", label: "SEG1", views: { breadboard: { at: [1000, 0] } }, props: {} },
+        { id: 5, type: "lcd_16x2", label: "LCD1", views: { breadboard: { at: [1400, 0] } }, props: {} },
+      ],
+      wires: [
+        { id: 6, view: "breadboard", from: { part: 1, pin: "D4" }, to: { part: 2, pin: "b" }, points: [[100, 0], [500, 0]] },
+        { id: 7, view: "breadboard", from: { part: 2, pin: "e" }, to: { part: 1, pin: "GND" }, points: [[400, 0], [50, 100]] },
+        { id: 8, view: "breadboard", from: { part: 1, pin: "5V" }, to: { part: 3, pin: "plus" }, points: [[150, 100], [700, 0]] },
+        { id: 9, view: "breadboard", from: { part: 3, pin: "minus" }, to: { part: 2, pin: "c" }, points: [[800, 0], [600, 0]] },
+        { id: 10, view: "breadboard", from: { part: 1, pin: "D5" }, to: { part: 4, pin: "a" }, points: [[200, 100], [1000, 120]] },
+        { id: 11, view: "breadboard", from: { part: 4, pin: "com" }, to: { part: 1, pin: "GND" }, points: [[1240, 120], [50, 100]] },
+        { id: 12, view: "breadboard", from: { part: 1, pin: "5V" }, to: { part: 5, pin: "vcc" }, points: [[150, 100], [1500, 620]] },
+        { id: 13, view: "breadboard", from: { part: 5, pin: "gnd" }, to: { part: 1, pin: "GND" }, points: [[1400, 620], [50, 100]] },
+        { id: 14, view: "breadboard", from: { part: 1, pin: "A4" }, to: { part: 5, pin: "sda" }, points: [[300, 100], [1600, 620]] },
+      ],
+      library: {},
+      sourceFiles: [{ id: "uno:1", partId: 1, path: "sketch.ino", language: "ino", content: sketch }],
+      legacyMeta: {},
+    };
+
+    const netlist = solveCircuitNets(graph);
+    const sim = new BrowserSimulationSession();
+    const snap = sim.step(graph, netlist, 25, new Set());
+
+    expect(snap.motorStates[3]?.rpm).toBeGreaterThan(1000);
+    expect(snap.sevenSegStates[4]?.a).toBe(true);
+    expect(snap.sevenSegStates[4]?.b).toBe(false);
+    expect(snap.lcdDisplays[5]?.powered).toBe(true);
+    expect(snap.lcdDisplays[5]?.line1).toContain("Motor: ON");
+  });
+
+  it("simulates Arduino Nano (5V) and ESP8266 NodeMCU V3 (3.3V) boards with LED_BUILTIN", () => {
+    const sketch = `
+void setup() {
+  pinMode(LED_BUILTIN, OUTPUT);
+}
+void loop() {
+  digitalWrite(LED_BUILTIN, HIGH);
+  delay(100);
+}
+`;
+    const graph: CircuitGraph = {
+      format: "seko-circuit-graph",
+      version: 1,
+      title: "Nano + ESP8266",
+      notes: "",
+      nextId: 5,
+      parts: [
+        { id: 1, type: "arduino_nano", label: "N1", views: { breadboard: { at: [0, 0] } }, props: {} },
+        { id: 2, type: "esp8266_nodemcu", label: "ESP1", views: { breadboard: { at: [1000, 0] } }, props: {} },
+      ],
+      wires: [],
+      library: {},
+      sourceFiles: [
+        { id: "src-1", partId: 1, path: "N1.ino", language: "ino", content: sketch },
+        { id: "src-2", partId: 2, path: "ESP1.ino", language: "ino", content: sketch },
+      ],
+      legacyMeta: {},
+    };
+    const netlist = solveCircuitNets(graph);
+    const sim = new BrowserSimulationSession();
+    const snap = sim.step(graph, netlist, 20, new Set());
+
+    expect(snap.mcuPinVoltages["1:D13"]).toBe(5);
+    expect(snap.mcuPinVoltages["2:D4"]).toBe(3.3);
+  });
+
+  it("simulates relay_module switching, traffic_light, pir_sensor, soil_moisture, and joystick", () => {
+    const graph: CircuitGraph = {
+      format: "seko-circuit-graph",
+      version: 1,
+      title: "Sensor & Relay Suite",
+      notes: "",
+      nextId: 20,
+      parts: [
+        { id: 1, type: "arduino_uno", label: "UNO1", views: { breadboard: { at: [0, 0] } }, props: {} },
+        { id: 2, type: "relay_module", label: "K1", views: { breadboard: { at: [0, 3000] } }, props: { trigger: "active_high" } },
+        { id: 3, type: "resistor", label: "R1", views: { breadboard: { at: [1000, 3000] } }, props: { resistance: "1kΩ" } },
+        { id: 4, type: "traffic_light", label: "D1", views: { breadboard: { at: [2000, 3000] } }, props: {} },
+        { id: 5, type: "pir_sensor", label: "U1", views: { breadboard: { at: [3000, 3000] } }, props: { motion: "true" } },
+        { id: 6, type: "soil_moisture", label: "U2", views: { breadboard: { at: [4000, 3000] } }, props: { moisture: "75" } },
+        { id: 7, type: "joystick", label: "U3", views: { breadboard: { at: [5000, 3000] } }, props: { xPos: "100", yPos: "25", pressed: "true" } },
+      ],
+      wires: [
+        { id: 8, view: "breadboard", from: { part: 1, pin: "5V" }, to: { part: 2, pin: "vcc" }, points: [[10, 5080], [20, 5080]] },
+        { id: 9, view: "breadboard", from: { part: 1, pin: "GND" }, to: { part: 2, pin: "gnd" }, points: [[10, 5090], [20, 5090]] },
+        { id: 10, view: "breadboard", from: { part: 1, pin: "5V" }, to: { part: 2, pin: "in" }, points: [[10, 5100], [20, 5100]] },
+        { id: 11, view: "breadboard", from: { part: 1, pin: "5V" }, to: { part: 2, pin: "com" }, points: [[10, 5110], [20, 5110]] },
+        { id: 12, view: "breadboard", from: { part: 2, pin: "no" }, to: { part: 3, pin: "pin0" }, points: [[10, 5120], [20, 5120]] },
+        { id: 13, view: "breadboard", from: { part: 3, pin: "pin1" }, to: { part: 1, pin: "GND" }, points: [[10, 5130], [20, 5130]] },
+        { id: 14, view: "breadboard", from: { part: 1, pin: "5V" }, to: { part: 4, pin: "r" }, points: [[10, 5140], [20, 5140]] },
+        { id: 15, view: "breadboard", from: { part: 4, pin: "gnd" }, to: { part: 1, pin: "GND" }, points: [[10, 5150], [20, 5150]] },
+        { id: 16, view: "breadboard", from: { part: 5, pin: "gnd" }, to: { part: 1, pin: "GND" }, points: [[10, 5160], [20, 5160]] },
+        { id: 17, view: "breadboard", from: { part: 5, pin: "out" }, to: { part: 1, pin: "D2" }, points: [[10, 5170], [20, 5170]] },
+        { id: 18, view: "breadboard", from: { part: 6, pin: "gnd" }, to: { part: 1, pin: "GND" }, points: [[10, 5180], [20, 5180]] },
+        { id: 19, view: "breadboard", from: { part: 6, pin: "ao" }, to: { part: 1, pin: "A0" }, points: [[10, 5190], [20, 5190]] },
+        { id: 20, view: "breadboard", from: { part: 6, pin: "do" }, to: { part: 1, pin: "D3" }, points: [[10, 5200], [20, 5200]] },
+        { id: 21, view: "breadboard", from: { part: 7, pin: "gnd" }, to: { part: 1, pin: "GND" }, points: [[10, 5210], [20, 5210]] },
+        { id: 22, view: "breadboard", from: { part: 7, pin: "vrx" }, to: { part: 1, pin: "A1" }, points: [[10, 5220], [20, 5220]] },
+        { id: 23, view: "breadboard", from: { part: 7, pin: "vry" }, to: { part: 1, pin: "A2" }, points: [[10, 5230], [20, 5230]] },
+      ],
+      library: {},
+      sourceFiles: [],
+      legacyMeta: {},
+    };
+
+    const netlist = solveCircuitNets(graph);
+    const sim = new BrowserSimulationSession();
+    const snap = sim.step(graph, netlist, 20, new Set());
+
+    // Relay energized -> NO connected to COM (5V)
+    expect(snap.netVoltages[netlist.pinToNetId["2:no"]!]).toBeGreaterThan(4.5);
+    // Traffic light R LED forward-biased
+    expect(snap.netVoltages[netlist.pinToNetId["4:r"]!]).toBeGreaterThan(4.5);
+    // PIR motion = true -> 3.3V on OUT
+    expect(snap.netVoltages[netlist.pinToNetId["5:out"]!]).toBeCloseTo(3.3, 1);
+    // Soil moisture = 75% -> 3.75V on AO, 5V on DO
+    expect(snap.netVoltages[netlist.pinToNetId["6:ao"]!]).toBeCloseTo(3.75, 1);
+    expect(snap.netVoltages[netlist.pinToNetId["6:do"]!]).toBeCloseTo(5.0, 1);
+    // Joystick xPos=100%, yPos=25% -> 5.0V on VRx, 1.25V on VRy
+    expect(snap.netVoltages[netlist.pinToNetId["7:vrx"]!]).toBeCloseTo(5.0, 1);
+    expect(snap.netVoltages[netlist.pinToNetId["7:vry"]!]).toBeCloseTo(1.25, 1);
+  });
 });

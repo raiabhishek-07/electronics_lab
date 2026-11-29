@@ -9,6 +9,7 @@ import {
 import { type DynamicSimMemory, solveCircuitStep } from "./mnaSolver";
 import type {
   BuzzerSimState,
+  LcdDisplaySimState,
   LogicAnalyzerSimState,
   LogicChannelSample,
   OscilloscopeSimState,
@@ -139,7 +140,11 @@ export class BrowserSimulationSession {
     }
 
     const mcuParts = graph.parts.filter(
-      (part) => part.type === "arduino_uno" || part.type === "esp32_devkit"
+      (part) =>
+        part.type === "arduino_uno" ||
+        part.type === "arduino_nano" ||
+        part.type === "esp32_devkit" ||
+        part.type === "esp8266_nodemcu"
     );
 
     const mcuPinVoltages: Record<string, number> = {};
@@ -257,9 +262,29 @@ export class BrowserSimulationSession {
     const logicAnalyzers: Record<number, LogicAnalyzerSimState> = {};
     const buzzerStates: Record<number, BuzzerSimState> = {};
     const servoAngles: Record<number, number> = {};
+    const lcdDisplays: Record<number, LcdDisplaySimState> = {};
 
     for (const part of graph.parts) {
-      if (part.type === "oscilloscope") {
+      if (part.type === "lcd_16x2") {
+        const vVcc = (voltageOf(part.id, "vcc") ?? 0) - (voltageOf(part.id, "gnd") ?? 0);
+        const sdaNet = netlist.pinToNetId[`${part.id}:sda`];
+        let l1 = part.props?.text1 ?? "Seko Labs";
+        let l2 = part.props?.text2 ?? "Ready...";
+        for (const vm of this.vms.values()) {
+          const mcuHasWire =
+            sdaNet &&
+            (netlist.pinToNetId[`${vm.partId}:A4`] === sdaNet ||
+              netlist.pinToNetId[`${vm.partId}:SDA`] === sdaNet ||
+              netlist.pinToNetId[`${vm.partId}:GPIO21`] === sdaNet);
+          if (mcuHasWire || (vm.lcdLines[0] || vm.lcdLines[1])) {
+            if (vm.lcdLines[0] || vm.lcdLines[1]) {
+              l1 = vm.lcdLines[0];
+              l2 = vm.lcdLines[1];
+            }
+          }
+        }
+        lcdDisplays[part.id] = { line1: l1, line2: l2, powered: vVcc >= 3.0 };
+      } else if (part.type === "oscilloscope") {
         const vGnd = voltageOf(part.id, "gnd") ?? 0;
         const v1 = voltageOf(part.id, "ch1");
         const v2 = voltageOf(part.id, "ch2");
@@ -338,6 +363,9 @@ export class BrowserSimulationSession {
       oscilloscopes,
       logicAnalyzers,
       benchPsuStates: solved.benchPsuStates,
+      lcdDisplays,
+      sevenSegStates: solved.sevenSegStates,
+      motorStates: solved.motorStates,
       mcuPinVoltages,
       serialLogs: this.serialLogs,
       serialPlotSamples: this.serialPlotSamples,

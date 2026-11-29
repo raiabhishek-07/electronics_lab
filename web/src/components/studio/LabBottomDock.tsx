@@ -74,7 +74,13 @@ export function LabBottomDock({ onQuickPlace }: LabBottomDockProps) {
 
   const activeMcuId = useMemo(
     () =>
-      graph?.parts.find((p) => p.type === "arduino_uno" || p.type === "esp32_devkit")?.id ?? null,
+      graph?.parts.find(
+        (p) =>
+          p.type === "arduino_uno" ||
+          p.type === "arduino_nano" ||
+          p.type === "esp32_devkit" ||
+          p.type === "esp8266_nodemcu"
+      )?.id ?? null,
     [graph?.parts]
   );
 

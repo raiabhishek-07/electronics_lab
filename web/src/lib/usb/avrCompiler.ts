@@ -270,6 +270,7 @@ export function compileArduinoToHex(code: string): { hex: string } {
     A4: 18,
     A5: 19,
   };
+  const servoPinByVar: Record<string, number> = {};
 
   // Top-level integer declarations & constants
   const varAddr = new Map<string, number>();
@@ -333,6 +334,27 @@ export function compileArduinoToHex(code: string): { hex: string } {
   asm.sbci(25, 0);
   asm.rjmp("__delay_outer");
   asm.label("__delay_done");
+  asm.ret();
+
+  // __delay_us(r25:r24 = us): 16 MHz -> 16 cycles/us (~4 inner loops of 4 cycles)
+  asm.label("__delay_us");
+  asm.mov(16, 24);
+  asm.or(16, 25);
+  asm.breq("__delay_us_done");
+  asm.nop();
+  asm.nop();
+  asm.nop();
+  asm.nop();
+  asm.nop();
+  asm.nop();
+  asm.nop();
+  asm.nop();
+  asm.nop();
+  asm.nop();
+  asm.subi(24, 1);
+  asm.sbci(25, 0);
+  asm.rjmp("__delay_us");
+  asm.label("__delay_us_done");
   asm.ret();
 
   // __serial_putc(r24 = byte)
@@ -552,6 +574,78 @@ export function compileArduinoToHex(code: string): { hex: string } {
       return;
     }
 
+    // Serial.available()
+    if (/^Serial\.available\s*\(\s*\)$/.test(expr)) {
+      const availLbl = asm.freshLabel("SER_AV");
+      const doneLbl = asm.freshLabel("SER_AV_E");
+      asm.lds(16, 0x00c0); // UCSR0A
+      asm.sbrc(16, 7); // RXC0
+      asm.rjmp(availLbl);
+      asm.clr(24);
+      asm.clr(25);
+      asm.rjmp(doneLbl);
+      asm.label(availLbl);
+      asm.ldi(24, 1);
+      asm.clr(25);
+      asm.label(doneLbl);
+      return;
+    }
+
+    // Serial.read()
+    if (/^Serial\.read\s*\(\s*\)$/.test(expr)) {
+      const hasLbl = asm.freshLabel("SER_RD");
+      const doneLbl = asm.freshLabel("SER_RD_E");
+      asm.lds(16, 0x00c0); // UCSR0A
+      asm.sbrc(16, 7); // RXC0
+      asm.rjmp(hasLbl);
+      asm.ldi(24, 0xff); // -1
+      asm.ldi(25, 0xff);
+      asm.rjmp(doneLbl);
+      asm.label(hasLbl);
+      asm.lds(24, 0x00c6); // UDR0
+      asm.clr(25);
+      asm.label(doneLbl);
+      return;
+    }
+
+    // pulseIn(pin, HIGH) -> measures pulse width in ~us
+    const piM = /^pulseIn\s*\((.+)\)$/.exec(expr);
+    if (piM) {
+      const args = splitTopLevelArgs(piM[1]!);
+      const pinNum = resolveConstPin(args[0] ?? "7");
+      const hw = UNO_PIN_MAP[pinNum];
+      if (!hw) throw new Error(`Unsupported pin ${pinNum} in pulseIn().`);
+      const waitHi = asm.freshLabel("PI_WH");
+      const countLbl = asm.freshLabel("PI_CNT");
+      const doneLbl = asm.freshLabel("PI_DONE");
+      asm.cbi(hw.ddrReg, hw.bit);
+      asm.clr(24);
+      asm.clr(25);
+      // Wait for rising edge (with bounded timeout in r20:r21)
+      asm.ldi(20, 0xff);
+      asm.ldi(21, 0x3f);
+      asm.label(waitHi);
+      asm.sbis(hw.pinReg, hw.bit);
+      asm.rjmp(countLbl);
+      asm.subi(20, 1);
+      asm.sbci(21, 0);
+      asm.brne(waitHi);
+      asm.rjmp(doneLbl);
+      // Count HIGH duration in ~2us ticks
+      asm.label(countLbl);
+      asm.sbic(hw.pinReg, hw.bit);
+      asm.rjmp(doneLbl);
+      asm.ldi(16, 2);
+      asm.clr(17);
+      asm.add(24, 16);
+      asm.adc(25, 17);
+      asm.nop();
+      asm.nop();
+      asm.rjmp(countLbl);
+      asm.label(doneLbl);
+      return;
+    }
+
     // map(val, 0, 1023, 0, 255) -> fast >> 2 for standard ADC->PWM, or fallback
     const mapM = /^map\s*\((.+)\)$/.exec(expr);
     if (mapM) {
@@ -743,6 +837,68 @@ export function compileArduinoToHex(code: string): { hex: string } {
       } else if (name === "delay") {
         emitExpr(rawArgs[0] ?? "1000");
         asm.call("__delay_ms");
+      } else if (name === "delayMicroseconds") {
+        emitExpr(rawArgs[0] ?? "10");
+        asm.call("__delay_us");
+      } else if (name === "tone") {
+        const pinNum = resolveConstPin(rawArgs[0] ?? "8");
+        const hw = UNO_PIN_MAP[pinNum];
+        if (!hw) throw new Error(`Unsupported pin ${pinNum} in tone().`);
+        const freq = Math.max(50, Math.min(8000, Number.parseInt((rawArgs[1] ?? "440").trim(), 10) || 440));
+        const durMs = Math.max(20, Math.min(2000, Number.parseInt((rawArgs[2] ?? "120").trim(), 10) || 120));
+        const halfPeriodUs = Math.max(60, Math.round(500_000 / freq));
+        const cycles = Math.max(1, Math.round((durMs * 1000) / (halfPeriodUs * 2)));
+        asm.sbi(hw.ddrReg, hw.bit);
+        const loopLbl = asm.freshLabel("TONE");
+        asm.ldi(22, cycles & 0xff);
+        asm.ldi(23, (cycles >> 8) & 0xff);
+        asm.label(loopLbl);
+        asm.sbi(hw.portReg, hw.bit);
+        asm.ldi(24, halfPeriodUs & 0xff);
+        asm.ldi(25, (halfPeriodUs >> 8) & 0xff);
+        asm.call("__delay_us");
+        asm.cbi(hw.portReg, hw.bit);
+        asm.ldi(24, halfPeriodUs & 0xff);
+        asm.ldi(25, (halfPeriodUs >> 8) & 0xff);
+        asm.call("__delay_us");
+        asm.subi(22, 1);
+        asm.sbci(23, 0);
+        const doneLbl = asm.freshLabel("TONE_D");
+        asm.breq(doneLbl);
+        asm.jmp(loopLbl);
+        asm.label(doneLbl);
+      } else if (name === "noTone") {
+        const pinNum = resolveConstPin(rawArgs[0] ?? "8");
+        const hw = UNO_PIN_MAP[pinNum];
+        if (hw) asm.cbi(hw.portReg, hw.bit);
+      } else if (name.endsWith(".attach")) {
+        const varName = name.slice(0, -".attach".length);
+        const pinNum = resolveConstPin(rawArgs[0] ?? "9");
+        const hw = UNO_PIN_MAP[pinNum];
+        if (!hw) throw new Error(`Unsupported pin ${pinNum} in Servo.attach().`);
+        servoPinByVar[varName] = pinNum;
+        asm.sbi(hw.ddrReg, hw.bit);
+      } else if (name.endsWith(".write")) {
+        const varName = name.slice(0, -".write".length);
+        const pinNum = servoPinByVar[varName] ?? 9;
+        const hw = UNO_PIN_MAP[pinNum];
+        if (!hw) throw new Error(`Unsupported pin ${pinNum} in Servo.write().`);
+        const angle = Math.max(0, Math.min(180, Number.parseInt((rawArgs[0] ?? "90").trim(), 10) || 90));
+        const pulseUs = Math.round(544 + (angle / 180) * 1856);
+        asm.sbi(hw.ddrReg, hw.bit);
+        const srvLbl = asm.freshLabel("SRV");
+        asm.ldi(22, 10);
+        asm.label(srvLbl);
+        asm.sbi(hw.portReg, hw.bit);
+        asm.ldi(24, pulseUs & 0xff);
+        asm.ldi(25, (pulseUs >> 8) & 0xff);
+        asm.call("__delay_us");
+        asm.cbi(hw.portReg, hw.bit);
+        asm.ldi(24, 18);
+        asm.ldi(25, 0);
+        asm.call("__delay_ms");
+        asm.subi(22, 1);
+        asm.brne(srvLbl);
       } else if (name === "Serial.begin") {
         const baud = Number.parseInt((rawArgs[0] ?? "9600").trim(), 10) || 9600;
         const ubrr = baud === 115200 ? 16 : 103;

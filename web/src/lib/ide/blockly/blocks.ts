@@ -242,4 +242,71 @@ export function ensureArduinoBlocksRegistered(): void {
       this.setTooltip("Linearly re-map a number from one range to another.");
     },
   };
+
+  Blockly.Blocks["seko_servo_write"] = {
+    init(this: Blockly.Block) {
+      this.appendValueInput("ANGLE")
+        .setCheck("Number")
+        .appendField("servo pin")
+        .appendField(
+          new Blockly.FieldDropdown(() => activePinOptionsResolver("pwm")),
+          "PIN"
+        )
+        .appendField("angle (0-180°)");
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour(280);
+      this.setTooltip("Rotate an SG90 Servo motor to 0–180 degrees.");
+    },
+  };
+
+  Blockly.Blocks["seko_tone"] = {
+    init(this: Blockly.Block) {
+      this.appendValueInput("FREQ")
+        .setCheck("Number")
+        .appendField("tone pin")
+        .appendField(
+          new Blockly.FieldDropdown(() => activePinOptionsResolver("digital")),
+          "PIN"
+        )
+        .appendField("freq (Hz)");
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour(280);
+      this.setTooltip("Play a frequency tone on a piezo buzzer.");
+    },
+  };
+
+  Blockly.Blocks["seko_no_tone"] = {
+    init(this: Blockly.Block) {
+      this.appendDummyInput()
+        .appendField("noTone pin")
+        .appendField(
+          new Blockly.FieldDropdown(() => activePinOptionsResolver("digital")),
+          "PIN"
+        );
+      this.setPreviousStatement(true, null);
+      this.setNextStatement(true, null);
+      this.setColour(280);
+      this.setTooltip("Stop playing a tone on a piezo buzzer.");
+    },
+  };
+
+  Blockly.Blocks["seko_serial_available"] = {
+    init(this: Blockly.Block) {
+      this.appendDummyInput().appendField("Serial.available()");
+      this.setOutput(true, "Number");
+      this.setColour(155);
+      this.setTooltip("Number of bytes available to read from Serial.");
+    },
+  };
+
+  Blockly.Blocks["seko_serial_read"] = {
+    init(this: Blockly.Block) {
+      this.appendDummyInput().appendField("Serial.read()");
+      this.setOutput(true, "Number");
+      this.setColour(155);
+      this.setTooltip("Read the next incoming byte from Serial.");
+    },
+  };
 }

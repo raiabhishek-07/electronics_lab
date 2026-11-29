@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -480 460 540">
+  <!-- Raindrop Collector PCB -->
+  <rect x="-40" y="-460" width="380" height="240" rx="14" fill="#0f172a" stroke="#334155" stroke-width="6"/>
+  <path d="M0 -420 h300 M0 -380 h300 M0 -340 h300 M0 -300 h300 M0 -260 h300" stroke="#eab308" stroke-width="10" stroke-linecap="round"/>
+  <!-- Comparator Module -->
+  <rect x="-60" y="-190" width="420" height="200" rx="16" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="6"/>
+  <text x="100" y="-95" text-anchor="middle" font-family="monospace" font-size="24" font-weight="bold" fill="#f8fafc">RAIN</text>
+  <rect x="-25" y="-30" width="350" height="50" rx="6" fill="#111827"/>
+</svg>

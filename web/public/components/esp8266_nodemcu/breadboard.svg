@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -100 1060 1660">
+  <defs>
+    <linearGradient id="esp8266pcb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <linearGradient id="esp8266shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="50%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+  </defs>
+  <!-- NodeMCU V3 Black PCB -->
+  <rect x="-65" y="-85" width="1030" height="1620" rx="28" fill="url(#esp8266pcb)" stroke="#334155" stroke-width="10"/>
+  <!-- Mounting Holes -->
+  <circle cx="-15" cy="-35" r="26" fill="#0f172a" stroke="#eab308" stroke-width="6"/>
+  <circle cx="915" cy="-35" r="26" fill="#0f172a" stroke="#eab308" stroke-width="6"/>
+  <circle cx="-15" cy="1485" r="26" fill="#0f172a" stroke="#eab308" stroke-width="6"/>
+  <circle cx="915" cy="1485" r="26" fill="#0f172a" stroke="#eab308" stroke-width="6"/>
+  <!-- Black Pin Header Connector Strips -->
+  <rect x="-38" y="-40" width="76" height="1480" rx="10" fill="#111827" stroke="#374151" stroke-width="4"/>
+  <rect x="862" y="-40" width="76" height="1480" rx="10" fill="#111827" stroke="#374151" stroke-width="4"/>
+  <!-- Pin Sockets (Left & Right) -->
+  <g fill="#1f2937" stroke="#eab308" stroke-width="5">
+    <circle cx="0" cy="0" r="18"/><circle cx="0" cy="100" r="18"/><circle cx="0" cy="200" r="18"/><circle cx="0" cy="300" r="18"/><circle cx="0" cy="400" r="18"/>
+    <circle cx="0" cy="500" r="18"/><circle cx="0" cy="600" r="18"/><circle cx="0" cy="700" r="18"/><circle cx="0" cy="800" r="18"/><circle cx="0" cy="900" r="18"/>
+    <circle cx="0" cy="1000" r="18"/><circle cx="0" cy="1100" r="18"/><circle cx="0" cy="1200" r="18"/><circle cx="0" cy="1300" r="18"/><circle cx="0" cy="1400" r="18"/>
+    <circle cx="900" cy="0" r="18"/><circle cx="900" cy="100" r="18"/><circle cx="900" cy="200" r="18"/><circle cx="900" cy="300" r="18"/><circle cx="900" cy="400" r="18"/>
+    <circle cx="900" cy="500" r="18"/><circle cx="900" cy="600" r="18"/><circle cx="900" cy="700" r="18"/><circle cx="900" cy="800" r="18"/><circle cx="900" cy="900" r="18"/>
+    <circle cx="900" cy="1000" r="18"/><circle cx="900" cy="1100" r="18"/><circle cx="900" cy="1200" r="18"/><circle cx="900" cy="1300" r="18"/><circle cx="900" cy="1400" r="18"/>
+  </g>
+  <!-- Left Pin Silkscreen Labels -->
+  <g font-family="monospace" font-size="24" font-weight="bold" fill="#f8fafc" text-anchor="start">
+    <text x="50" y="8">A0</text><text x="50" y="108">GND</text><text x="50" y="208">VU</text><text x="50" y="308">S3</text><text x="50" y="408">S2</text>
+    <text x="50" y="508">S1</text><text x="50" y="608">CMD</text><text x="50" y="708">S0</text><text x="50" y="808">CLK</text><text x="50" y="908">GND</text>
+    <text x="50" y="1008">3V3</text><text x="50" y="1108">EN</text><text x="50" y="1208">RST</text><text x="50" y="1308">GND</text><text x="50" y="1408">VIN</text>
+  </g>
+  <!-- Right Pin Silkscreen Labels -->
+  <g font-family="monospace" font-size="24" font-weight="bold" fill="#f8fafc" text-anchor="end">
+    <text x="850" y="8">D0</text><text x="850" y="108">D1</text><text x="850" y="208">D2</text><text x="850" y="308">D3</text><text x="850" y="408">D4</text>
+    <text x="850" y="508">3V3</text><text x="850" y="608">GND</text><text x="850" y="708">D5</text><text x="850" y="808">D6</text><text x="850" y="908">D7</text>
+    <text x="850" y="1008">D8</text><text x="850" y="1108">RX</text><text x="850" y="1208">TX</text><text x="850" y="1308">GND</text><text x="850" y="1408">3V3</text>
+  </g>
+  <!-- Gold Meander WiFi Antenna -->
+  <rect x="210" y="-40" width="480" height="200" rx="10" fill="#020617"/>
+  <path d="M250 130 v-115 h70 v90 h70 v-90 h70 v90 h70 v-90 h70 v115" fill="none" stroke="#eab308" stroke-width="14" stroke-linecap="square"/>
+  <!-- ESP8266MOD Shield -->
+  <rect x="220" y="170" width="460" height="440" rx="14" fill="url(#esp8266shield)" stroke="#475569" stroke-width="6"/>
+  <text x="450" y="375" text-anchor="middle" font-family="sans-serif" font-size="38" font-weight="bold" fill="#1e293b">ESP8266MOD</text>
+  <text x="450" y="425" text-anchor="middle" font-family="monospace" font-size="24" fill="#475569">Wi-Fi · AI-THINKER</text>
+  <!-- Regulator & CH340 USB-UART -->
+  <rect x="220" y="700" width="140" height="190" rx="8" fill="#020617" stroke="#475569" stroke-width="4"/>
+  <rect x="330" y="990" width="240" height="140" rx="8" fill="#020617" stroke="#475569" stroke-width="4"/>
+  <text x="450" y="1068" text-anchor="middle" font-family="monospace" font-size="24" fill="#94a3b8">CH340G</text>
+  <text x="450" y="1225" text-anchor="middle" font-family="sans-serif" font-size="40" font-weight="bold" fill="#f8fafc">NodeMCU V3</text>
+  <text x="450" y="1270" text-anchor="middle" font-family="monospace" font-size="24" fill="#94a3b8">LoLin · ESP-12E</text>
+  <!-- RST & FLASH Buttons -->
+  <rect x="130" y="1320" width="105" height="95" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+  <circle cx="182" cy="1367" r="24" fill="#334155"/>
+  <rect x="665" y="1320" width="105" height="95" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+  <circle cx="717" cy="1367" r="24" fill="#334155"/>
+  <!-- Micro-USB Port at Bottom -->
+  <rect x="345" y="1370" width="210" height="190" rx="10" fill="#cbd5e1" stroke="#475569" stroke-width="6"/>
+  <rect x="375" y="1395" width="150" height="140" rx="6" fill="#94a3b8"/>
+</svg>

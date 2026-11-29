@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.siteUrl),
   title: {
-    default: `${SITE_CONFIG.productName} — Breadboard, Schematic & PCB Platform`,
+    default: `${SITE_CONFIG.companyName} — Kits, Courses & Circuit Studio`,
     template: `%s · ${SITE_CONFIG.companyName}`,
   },
   description: SITE_CONFIG.description,

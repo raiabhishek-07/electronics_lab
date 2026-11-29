@@ -81,9 +81,39 @@ export const ESP32_DEVKIT_PROFILE: BoardTargetProfile = {
   ],
 };
 
+export const ARDUINO_NANO_PROFILE: BoardTargetProfile = {
+  ...ARDUINO_UNO_PROFILE,
+  boardType: "arduino_nano",
+  displayName: "Arduino Nano (Rev3)",
+  fqbn: "arduino:avr:nano",
+};
+
+export const ESP8266_NODEMCU_PROFILE: BoardTargetProfile = {
+  boardType: "esp8266_nodemcu",
+  displayName: "ESP8266 NodeMCU V3",
+  fqbn: "esp8266:esp8266:nodemcuv2",
+  logicVoltage: 3.3,
+  adcMax: 1023,
+  builtinLedPin: "D4",
+  pins: [
+    { pinId: "D0", cppToken: "D0", label: "D0 (GPIO16)", supportsDigital: true, supportsPwm: false, supportsAnalog: false },
+    { pinId: "D1", cppToken: "D1", label: "D1 (GPIO5 / SCL)", supportsDigital: true, supportsPwm: true, supportsAnalog: false },
+    { pinId: "D2", cppToken: "D2", label: "D2 (GPIO4 / SDA)", supportsDigital: true, supportsPwm: true, supportsAnalog: false },
+    { pinId: "D3", cppToken: "D3", label: "D3 (GPIO0 / FLASH)", supportsDigital: true, supportsPwm: true, supportsAnalog: false },
+    { pinId: "D4", cppToken: "D4", label: "D4 (GPIO2 / LED)", supportsDigital: true, supportsPwm: true, supportsAnalog: false },
+    { pinId: "D5", cppToken: "D5", label: "D5 (GPIO14 / SCLK)", supportsDigital: true, supportsPwm: true, supportsAnalog: false },
+    { pinId: "D6", cppToken: "D6", label: "D6 (GPIO12 / MISO)", supportsDigital: true, supportsPwm: true, supportsAnalog: false },
+    { pinId: "D7", cppToken: "D7", label: "D7 (GPIO13 / MOSI)", supportsDigital: true, supportsPwm: true, supportsAnalog: false },
+    { pinId: "D8", cppToken: "D8", label: "D8 (GPIO15 / CS)", supportsDigital: true, supportsPwm: true, supportsAnalog: false },
+    { pinId: "A0", cppToken: "A0", label: "A0 (ADC0)", supportsDigital: false, supportsPwm: false, supportsAnalog: true },
+  ],
+};
+
 const PROFILE_MAP = new Map<string, BoardTargetProfile>([
   [ARDUINO_UNO_PROFILE.boardType, ARDUINO_UNO_PROFILE],
+  [ARDUINO_NANO_PROFILE.boardType, ARDUINO_NANO_PROFILE],
   [ESP32_DEVKIT_PROFILE.boardType, ESP32_DEVKIT_PROFILE],
+  [ESP8266_NODEMCU_PROFILE.boardType, ESP8266_NODEMCU_PROFILE],
 ]);
 
 export function getBoardProfile(boardType: string | undefined): BoardTargetProfile {

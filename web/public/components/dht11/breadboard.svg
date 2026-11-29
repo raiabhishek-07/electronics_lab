@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -340 360 400">
+  <rect x="-60" y="-320" width="320" height="290" rx="16" fill="#0ea5e9" stroke="#0369a1" stroke-width="8"/>
+  <!-- Perforated Grid -->
+  <g fill="#0c4a6e">
+    <rect x="-20" y="-280" width="48" height="48" rx="4"/><rect x="44" y="-280" width="48" height="48" rx="4"/><rect x="108" y="-280" width="48" height="48" rx="4"/><rect x="172" y="-280" width="48" height="48" rx="4"/>
+    <rect x="-20" y="-216" width="48" height="48" rx="4"/><rect x="44" y="-216" width="48" height="48" rx="4"/><rect x="108" y="-216" width="48" height="48" rx="4"/><rect x="172" y="-216" width="48" height="48" rx="4"/>
+    <rect x="-20" y="-152" width="48" height="48" rx="4"/><rect x="44" y="-152" width="48" height="48" rx="4"/><rect x="108" y="-152" width="48" height="48" rx="4"/><rect x="172" y="-152" width="48" height="48" rx="4"/>
+  </g>
+  <text x="100" y="-58" text-anchor="middle" font-family="monospace" font-size="32" font-weight="bold" fill="#f8fafc">DHT11</text>
+  <rect x="-10" y="-30" width="20" height="45" fill="#cbd5e1"/><rect x="90" y="-30" width="20" height="45" fill="#cbd5e1"/><rect x="190" y="-30" width="20" height="45" fill="#cbd5e1"/>
+</svg>

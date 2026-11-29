@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -280 360 340">
+  <rect x="-60" y="-190" width="320" height="200" rx="16" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="6"/>
+  <!-- SW-420 Blue Vibration Cylinder -->
+  <rect x="35" y="-265" width="130" height="75" rx="14" fill="#38bdf8" stroke="#0284c7" stroke-width="5"/>
+  <rect x="135" y="-145" width="70" height="70" rx="6" fill="#0ea5e9"/>
+  <circle cx="170" cy="-110" r="16" fill="#e2e8f0"/>
+  <rect x="-25" y="-30" width="250" height="50" rx="6" fill="#111827"/>
+  <text x="65" y="-100" text-anchor="middle" font-family="monospace" font-size="22" font-weight="bold" fill="#f8fafc">SW-420</text>
+</svg>

@@ -1,6 +1,6 @@
 import type { CircuitGraph, NetlistSolveResult } from "@/lib/circuit/types";
 import { parseResistanceOhms } from "@/lib/components/resistorBands";
-import type { BenchPsuSimState, LedSimState, RgbLedSimState } from "./types";
+import type { BenchPsuSimState, LedSimState, MotorSimState, RgbLedSimState } from "./types";
 
 export interface DynamicSimMemory {
   /** Capacitor previous step voltage (`partId` -> V_plus - V_minus). */
@@ -13,6 +13,8 @@ export interface MnaSolveOutput {
   netVoltages: Record<string, number>;
   ledStates: Record<number, LedSimState>;
   rgbLedStates: Record<number, RgbLedSimState>;
+  sevenSegStates: Record<number, Record<string, boolean>>;
+  motorStates: Record<number, MotorSimState>;
   buzzerActive: Record<number, boolean>;
   benchPsuStates: Record<number, BenchPsuSimState>;
   multimeterReadings: Record<number, string>;
@@ -55,7 +57,12 @@ function findGroundNetId(graph: CircuitGraph, netlist: NetlistSolveResult): stri
       const id = netlist.pinToNetId[`${part.id}:minus`];
       if (id) return id;
     }
-    if (part.type === "arduino_uno" || part.type === "esp32_devkit") {
+    if (
+      part.type === "arduino_uno" ||
+      part.type === "arduino_nano" ||
+      part.type === "esp32_devkit" ||
+      part.type === "esp8266_nodemcu"
+    ) {
       const id = netlist.pinToNetId[`${part.id}:GND`] ?? netlist.pinToNetId[`${part.id}:GND_2`];
       if (id) return id;
     }
@@ -135,6 +142,8 @@ export function solveCircuitStep(
       netVoltages: gndNetId ? { [gndNetId]: 0 } : {},
       ledStates: {},
       rgbLedStates: {},
+      sevenSegStates: {},
+      motorStates: {},
       buzzerActive: {},
       benchPsuStates: {},
       multimeterReadings: {},
@@ -146,6 +155,9 @@ export function solveCircuitStep(
     if (!netId || netId === gndNetId) return -1;
     return netIndex.get(netId) ?? -1;
   };
+
+  const isPinConnected = (partId: number, pinId: string): boolean =>
+    Boolean(netlist.pinToNetId[`${partId}:${pinId}`]);
 
   const dtSec = Math.max(0.0005, dtMs / 1000);
   const A = new Float64Array(n * n);
@@ -228,11 +240,18 @@ export function solveCircuitStep(
           // Discharge transistor shorts pin7 to GND when Q=false
           stampConductance(nDisch, nGnd, 1 / 10);
         }
-      } else if (part.type === "arduino_uno" || part.type === "esp32_devkit") {
-        const isEsp = part.type === "esp32_devkit";
-        const gndPin = isEsp ? "GND" : "GND";
-        const nGnd = nodeOfPin(part.id, gndPin);
-        if (isEsp) {
+      } else if (
+        part.type === "arduino_uno" ||
+        part.type === "arduino_nano" ||
+        part.type === "esp32_devkit" ||
+        part.type === "esp8266_nodemcu"
+      ) {
+        const is33v = part.type === "esp32_devkit" || part.type === "esp8266_nodemcu";
+        const nGnd = nodeOfPin(part.id, "GND");
+        if (part.type === "esp8266_nodemcu") {
+          stampVoltageSource(nodeOfPin(part.id, "3V3"), nGnd, 3.3, 0.2);
+          stampVoltageSource(nodeOfPin(part.id, "VUSB"), nGnd, 5.0, 0.2);
+        } else if (part.type === "esp32_devkit") {
           stampVoltageSource(nodeOfPin(part.id, "3V3"), nGnd, 3.3, 0.2);
           stampVoltageSource(nodeOfPin(part.id, "5V"), nGnd, 5.0, 0.2);
         } else {
@@ -246,7 +265,7 @@ export function solveCircuitStep(
           stampVoltageSource(nodeOfPin(part.id, pinId), nGnd, volts, 25);
         }
         // Apply ~30kΩ internal pull-up resistors for INPUT_PULLUP pins
-        const logicV = isEsp ? 3.3 : 5.0;
+        const logicV = is33v ? 3.3 : 5.0;
         for (const [key, mode] of Object.entries(mcuPinModes)) {
           if (mode !== "INPUT_PULLUP" || !key.startsWith(`${part.id}:`)) continue;
           const pinId = key.slice(`${part.id}:`.length);
@@ -292,6 +311,20 @@ export function solveCircuitStep(
         stampVoltageSource(nodeOfPin(part.id, "plus"), nodeOfPin(part.id, "minus"), v, 0.2);
       } else if (part.type === "buzzer") {
         stampConductance(nodeOfPin(part.id, "plus"), nodeOfPin(part.id, "minus"), 1 / 32);
+      } else if (part.type === "dc_motor") {
+        stampConductance(nodeOfPin(part.id, "plus"), nodeOfPin(part.id, "minus"), 1 / 12);
+      } else if (part.type === "seven_seg") {
+        const nCom = nodeOfPin(part.id, "com");
+        for (const seg of ["a", "b", "c", "d", "e", "f", "g"]) {
+          stampConductance(nodeOfPin(part.id, seg), nCom, 1 / 220);
+        }
+      } else if (part.type === "npn_transistor") {
+        const nB = nodeOfPin(part.id, "b");
+        const nE = nodeOfPin(part.id, "e");
+        const nC = nodeOfPin(part.id, "c");
+        stampConductance(nB, nE, 1 / 1500);
+        const on = ledConducting.get(`npn:${part.id}`) ?? false;
+        stampConductance(nC, nE, on ? 1 / 2 : 1e-8);
       } else if (part.type === "multimeter") {
         const mode = part.props?.mode ?? "DC Voltage";
         const nV = nodeOfPin(part.id, "v");
@@ -301,6 +334,112 @@ export function solveCircuitStep(
         } else if (mode === "Resistance" || mode === "Continuity") {
           stampVoltageSource(nV, nCom, 1.0, 1000);
         }
+      } else if (part.type === "ir_led") {
+        const nA = nodeOfPin(part.id, "anode");
+        const nC = nodeOfPin(part.id, "cathode");
+        const on = ledConducting.get(String(part.id)) ?? true;
+        if (on) {
+          stampVoltageSource(nA, nC, 1.2, 8);
+        } else {
+          stampConductance(nA, nC, 1e-8);
+        }
+      } else if (part.type === "traffic_light") {
+        const nC = nodeOfPin(part.id, "gnd");
+        const channels: Array<[string, number]> = [
+          ["r", 1.85],
+          ["y", 2.1],
+          ["g", 2.2],
+        ];
+        for (const [pinId, vf] of channels) {
+          const nA = nodeOfPin(part.id, pinId);
+          const on = ledConducting.get(`${part.id}:${pinId}`) ?? true;
+          if (on) {
+            stampVoltageSource(nA, nC, vf, 8);
+          } else {
+            stampConductance(nA, nC, 1e-8);
+          }
+        }
+      } else if (part.type === "relay_module") {
+        const nVcc = nodeOfPin(part.id, "vcc");
+        const nGnd = nodeOfPin(part.id, "gnd");
+        const nIn = nodeOfPin(part.id, "in");
+        if (isPinConnected(part.id, "in") && isPinConnected(part.id, "gnd")) {
+          stampConductance(nIn, nGnd, 1 / 10_000);
+        }
+        const energized = ledConducting.get(`relay:${part.id}`) ?? false;
+        if (isPinConnected(part.id, "vcc") && isPinConnected(part.id, "gnd")) {
+          stampConductance(nVcc, nGnd, energized ? 1 / 70 : 1 / 10_000);
+        }
+        const nCom = nodeOfPin(part.id, "com");
+        if (isPinConnected(part.id, "com") && isPinConnected(part.id, "no")) {
+          stampConductance(nCom, nodeOfPin(part.id, "no"), energized ? 20 : 1e-9);
+        }
+        if (isPinConnected(part.id, "com") && isPinConnected(part.id, "nc")) {
+          stampConductance(nCom, nodeOfPin(part.id, "nc"), energized ? 1e-9 : 20);
+        }
+      } else if (part.type === "pir_sensor") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "vcc"), nGnd, 1 / 2000);
+        const outV = part.props?.motion === "true" ? 3.3 : 0;
+        stampVoltageSource(nodeOfPin(part.id, "out"), nGnd, outV, 100);
+      } else if (part.type === "vibration_sensor") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "vcc"), nGnd, 1 / 2000);
+        const outV = part.props?.vibrating === "true" ? 5.0 : 0;
+        stampVoltageSource(nodeOfPin(part.id, "do"), nGnd, outV, 100);
+      } else if (part.type === "touch_sensor") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "vcc"), nGnd, 1 / 2000);
+        const outV = part.props?.touched === "true" ? 5.0 : 0;
+        stampVoltageSource(nodeOfPin(part.id, "sig"), nGnd, outV, 100);
+      } else if (part.type === "flame_sensor") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "vcc"), nGnd, 1 / 2000);
+        const detected = part.props?.flameDetected === "true";
+        stampVoltageSource(nodeOfPin(part.id, "do"), nGnd, detected ? 5.0 : 0, 100);
+        stampVoltageSource(nodeOfPin(part.id, "ao"), nGnd, detected ? 0.4 : 4.6, 100);
+      } else if (part.type === "mic_module") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "vcc"), nGnd, 1 / 2000);
+        const pct = Math.min(100, Math.max(0, parseVolts(part.props?.soundLevel, 20)));
+        stampVoltageSource(nodeOfPin(part.id, "ao"), nGnd, (pct / 100) * 5.0, 100);
+        stampVoltageSource(nodeOfPin(part.id, "do"), nGnd, pct >= 50 ? 5.0 : 0, 100);
+      } else if (part.type === "water_level") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "vcc"), nGnd, 1 / 2000);
+        const pct = Math.min(100, Math.max(0, parseVolts(part.props?.level, 0)));
+        stampVoltageSource(nodeOfPin(part.id, "sig"), nGnd, (pct / 100) * 5.0, 100);
+      } else if (part.type === "soil_moisture") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "vcc"), nGnd, 1 / 2000);
+        const pct = Math.min(100, Math.max(0, parseVolts(part.props?.moisture, 30)));
+        stampVoltageSource(nodeOfPin(part.id, "ao"), nGnd, (pct / 100) * 5.0, 100);
+        stampVoltageSource(nodeOfPin(part.id, "do"), nGnd, pct >= 50 ? 5.0 : 0, 100);
+      } else if (part.type === "rain_sensor") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "vcc"), nGnd, 1 / 2000);
+        const pct = Math.min(100, Math.max(0, parseVolts(part.props?.rain, 0)));
+        stampVoltageSource(nodeOfPin(part.id, "ao"), nGnd, (pct / 100) * 5.0, 100);
+        stampVoltageSource(nodeOfPin(part.id, "do"), nGnd, pct >= 50 ? 5.0 : 0, 100);
+      } else if (part.type === "joystick") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "vcc"), nGnd, 1 / 2500);
+        const xPct = Math.min(100, Math.max(0, parseVolts(part.props?.xPos, 50)));
+        const yPct = Math.min(100, Math.max(0, parseVolts(part.props?.yPos, 50)));
+        stampVoltageSource(nodeOfPin(part.id, "vrx"), nGnd, (xPct / 100) * 5.0, 100);
+        stampVoltageSource(nodeOfPin(part.id, "vry"), nGnd, (yPct / 100) * 5.0, 100);
+        const pressed = part.props?.pressed === "true";
+        if (isPinConnected(part.id, "sw") && isPinConnected(part.id, "gnd")) {
+          stampConductance(nodeOfPin(part.id, "sw"), nGnd, pressed ? 20 : 1e-9);
+        }
+      } else if (part.type === "dht11") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "vcc"), nGnd, 1 / 1000);
+        stampVoltageSource(nodeOfPin(part.id, "data"), nGnd, 5.0, 4700);
+      } else if (part.type === "rfid_rc522") {
+        const nGnd = nodeOfPin(part.id, "gnd");
+        stampConductance(nodeOfPin(part.id, "3v3"), nGnd, 1 / 1000);
+        stampVoltageSource(nodeOfPin(part.id, "miso"), nGnd, 3.3, 4700);
       }
     }
 
@@ -321,6 +460,15 @@ export function solveCircuitStep(
         if (prevConduct !== shouldConduct) {
           changed = true;
         }
+      } else if (part.type === "ir_led") {
+        const nA = nodeOfPin(part.id, "anode");
+        const nC = nodeOfPin(part.id, "cathode");
+        const vA = nA >= 0 ? (voltages[nA] ?? 0) : 0;
+        const vC = nC >= 0 ? (voltages[nC] ?? 0) : 0;
+        const shouldConduct = vA - vC >= 1.18;
+        const prevConduct = ledConducting.get(String(part.id)) ?? true;
+        ledConducting.set(String(part.id), shouldConduct);
+        if (prevConduct !== shouldConduct) changed = true;
       } else if (part.type === "rgb_led") {
         const nC = nodeOfPin(part.id, "cathode");
         const vC = nC >= 0 ? (voltages[nC] ?? 0) : 0;
@@ -340,6 +488,47 @@ export function solveCircuitStep(
             changed = true;
           }
         }
+      } else if (part.type === "traffic_light") {
+        const nC = nodeOfPin(part.id, "gnd");
+        const vC = nC >= 0 ? (voltages[nC] ?? 0) : 0;
+        const channels: Array<[string, number]> = [
+          ["r", 1.85],
+          ["y", 2.1],
+          ["g", 2.2],
+        ];
+        for (const [pinId, vf] of channels) {
+          const nA = nodeOfPin(part.id, pinId);
+          const vA = nA >= 0 ? (voltages[nA] ?? 0) : 0;
+          const shouldConduct = vA - vC >= vf - 0.02;
+          const key = `${part.id}:${pinId}`;
+          const prevConduct = ledConducting.get(key) ?? true;
+          ledConducting.set(key, shouldConduct);
+          if (prevConduct !== shouldConduct) changed = true;
+        }
+      } else if (part.type === "relay_module") {
+        const nVcc = nodeOfPin(part.id, "vcc");
+        const nGnd = nodeOfPin(part.id, "gnd");
+        const nIn = nodeOfPin(part.id, "in");
+        const vVcc = nVcc >= 0 ? (voltages[nVcc] ?? 0) : 0;
+        const vGnd = nGnd >= 0 ? (voltages[nGnd] ?? 0) : 0;
+        const vIn = nIn >= 0 ? (voltages[nIn] ?? 0) : 0;
+        const isActiveLow = part.props?.trigger === "active_low";
+        const hasPower = vVcc - vGnd >= 3.5;
+        const shouldEnergize = hasPower && (isActiveLow ? vIn - vGnd < 1.5 : vIn - vGnd >= 2.5);
+        const key = `relay:${part.id}`;
+        const prev = ledConducting.get(key) ?? false;
+        ledConducting.set(key, shouldEnergize);
+        if (prev !== shouldEnergize) changed = true;
+      } else if (part.type === "npn_transistor") {
+        const nB = nodeOfPin(part.id, "b");
+        const nE = nodeOfPin(part.id, "e");
+        const vB = nB >= 0 ? (voltages[nB] ?? 0) : 0;
+        const vE = nE >= 0 ? (voltages[nE] ?? 0) : 0;
+        const shouldOn = vB - vE >= 0.65;
+        const key = `npn:${part.id}`;
+        const prevOn = ledConducting.get(key) ?? false;
+        ledConducting.set(key, shouldOn);
+        if (prevOn !== shouldOn) changed = true;
       }
     }
     if (!changed) break;
@@ -379,6 +568,8 @@ export function solveCircuitStep(
 
   const ledStates: Record<number, LedSimState> = {};
   const rgbLedStates: Record<number, RgbLedSimState> = {};
+  const sevenSegStates: Record<number, Record<string, boolean>> = {};
+  const motorStates: Record<number, MotorSimState> = {};
   const buzzerActive: Record<number, boolean> = {};
   const benchPsuStates: Record<number, BenchPsuSimState> = {};
   const multimeterReadings: Record<number, string> = {};
@@ -411,6 +602,17 @@ export function solveCircuitStep(
     } else if (part.type === "buzzer") {
       const vDiff = Math.abs(voltageOfPin(part.id, "plus") - voltageOfPin(part.id, "minus"));
       buzzerActive[part.id] = vDiff >= 1.5;
+    } else if (part.type === "dc_motor") {
+      const vDiff = voltageOfPin(part.id, "plus") - voltageOfPin(part.id, "minus");
+      const rpm = Math.abs(vDiff) >= 0.4 ? Math.round((vDiff / 5) * 1800) : 0;
+      motorStates[part.id] = { rpm, voltage: Number(vDiff.toFixed(2)) };
+    } else if (part.type === "seven_seg") {
+      const vCom = voltageOfPin(part.id, "com");
+      const segs: Record<string, boolean> = {};
+      for (const seg of ["a", "b", "c", "d", "e", "f", "g"]) {
+        segs[seg] = voltageOfPin(part.id, seg) - vCom >= 1.8;
+      }
+      sevenSegStates[part.id] = segs;
     } else if (part.type === "bench_psu") {
       const setV = Math.min(12, Math.max(0, parseVolts(part.props?.voltage, 5)));
       const vOut = voltageOfPin(part.id, "plus") - voltageOfPin(part.id, "minus");
@@ -450,6 +652,8 @@ export function solveCircuitStep(
     netVoltages,
     ledStates,
     rgbLedStates,
+    sevenSegStates,
+    motorStates,
     buzzerActive,
     benchPsuStates,
     multimeterReadings,

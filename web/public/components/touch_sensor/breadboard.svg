@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -320 360 380">
+  <rect x="-60" y="-300" width="320" height="310" rx="18" fill="#dc2626" stroke="#991b1b" stroke-width="6"/>
+  <circle cx="100" cy="-165" r="95" fill="none" stroke="#fca5a5" stroke-width="6"/>
+  <circle cx="100" cy="-165" r="55" fill="none" stroke="#fca5a5" stroke-width="5"/>
+  <text x="100" y="-157" text-anchor="middle" font-family="monospace" font-size="24" font-weight="bold" fill="#fef2f2">TOUCH</text>
+  <rect x="-25" y="-30" width="250" height="50" rx="6" fill="#111827"/>
+</svg>

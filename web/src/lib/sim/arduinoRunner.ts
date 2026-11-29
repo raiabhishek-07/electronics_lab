@@ -35,6 +35,8 @@ export interface ArduinoVmState {
   servoVarToPin: Record<string, string>;
   servoPinAngles: Record<string, number>;
   tonePinFreq: Record<string, number>;
+  lcdLines: [string, string];
+  lcdCursor: { col: number; row: number };
   stack: ExecFrame[];
   waitRemainingMs: number;
 }
@@ -46,16 +48,25 @@ export function pushSerialRx(vm: ArduinoVmState, text: string): void {
 function normalizePinName(rawArg: string, vars: Record<string, number>, partType: string): string {
   const trimmed = rawArg.trim();
   if (trimmed === "LED_BUILTIN") {
-    return partType === "esp32_devkit" ? "GPIO2" : "D13";
+    if (partType === "esp32_devkit") return "GPIO2";
+    if (partType === "esp8266_nodemcu") return "D4";
+    return "D13";
   }
-  if (/^A[0-5]$/i.test(trimmed)) return trimmed.toUpperCase();
+  if (/^A[0-7]$/i.test(trimmed)) return trimmed.toUpperCase();
   if (/^D[0-9]+$/i.test(trimmed)) return trimmed.toUpperCase();
   if (/^GPIO[0-9]+$/i.test(trimmed)) return trimmed.toUpperCase();
 
   const resolvedNum = vars[trimmed] ?? Number(trimmed);
   if (Number.isFinite(resolvedNum)) {
     const n = Math.round(resolvedNum);
-    return partType === "esp32_devkit" ? `GPIO${n}` : `D${n}`;
+    if (partType === "esp32_devkit") return `GPIO${n}`;
+    if (partType === "esp8266_nodemcu") {
+      const gpioToD: Record<number, string> = {
+        16: "D0", 5: "D1", 4: "D2", 0: "D3", 2: "D4", 14: "D5", 12: "D6", 13: "D7", 15: "D8",
+      };
+      return gpioToD[n] ?? `D${n}`;
+    }
+    return `D${n}`;
   }
   return trimmed;
 }
@@ -177,7 +188,8 @@ function evalExpr(
 ): number | string {
   const tokens = tokenizeExpr(expr);
   let pos = 0;
-  const logicVolts = vm.partType === "esp32_devkit" ? 3.3 : 5.0;
+  const logicVolts =
+    vm.partType === "esp32_devkit" || vm.partType === "esp8266_nodemcu" ? 3.3 : 5.0;
   const adcMax = vm.partType === "esp32_devkit" ? 4095 : 1023;
 
   const peek = () => tokens[pos];
@@ -546,6 +558,8 @@ function compileCodeIntoVm(vm: ArduinoVmState, code: string): void {
   vm.servoVarToPin = {};
   vm.servoPinAngles = {};
   vm.tonePinFreq = {};
+  vm.lcdLines = ["", ""];
+  vm.lcdCursor = { col: 0, row: 0 };
   vm.waitRemainingMs = 0;
   vm.setupAst = parseStatementsFromBody(extractFunctionBody(cleaned, "setup"));
   vm.loopAst = parseStatementsFromBody(extractFunctionBody(cleaned, "loop"));
@@ -568,6 +582,8 @@ export function createArduinoVm(partId: number, partType: string, code: string):
     servoVarToPin: {},
     servoPinAngles: {},
     tonePinFreq: {},
+    lcdLines: ["", ""],
+    lcdCursor: { col: 0, row: 0 },
     stack: [],
     waitRemainingMs: 0,
   };
@@ -592,7 +608,8 @@ export function stepArduinoVm(
     compileCodeIntoVm(vm, code);
   }
 
-  const logicHighVolts = vm.partType === "esp32_devkit" ? 3.3 : 5.0;
+  const logicHighVolts =
+    vm.partType === "esp32_devkit" || vm.partType === "esp8266_nodemcu" ? 3.3 : 5.0;
 
   const toNum = (v: number | string): number => (typeof v === "number" ? v : Number(v) || 0);
 
@@ -628,6 +645,21 @@ export function stepArduinoVm(
       const angle = Math.min(180, Math.max(0, Math.round(toNum(evalExpr(rawArgs[0] ?? "90", vm, pinCtx)))));
       vm.servoPinAngles[pin] = angle;
       vm.pinOutputs[pin] = 0.5 + (angle / 180) * (logicHighVolts * 0.4);
+    } else if (name.endsWith(".clear")) {
+      vm.lcdLines = ["", ""];
+      vm.lcdCursor = { col: 0, row: 0 };
+    } else if (name.endsWith(".setCursor")) {
+      const col = Math.max(0, Math.min(15, Math.round(toNum(evalExpr(rawArgs[0] ?? "0", vm, pinCtx)))));
+      const row = Math.max(0, Math.min(1, Math.round(toNum(evalExpr(rawArgs[1] ?? "0", vm, pinCtx)))));
+      vm.lcdCursor = { col, row };
+    } else if (name.endsWith(".print") && name !== "Serial.print") {
+      const text = rawArgs.length > 0 ? String(evalExpr(rawArgs[0]!, vm, pinCtx)) : "";
+      const rowIdx = vm.lcdCursor.row;
+      const cur = vm.lcdLines[rowIdx] ?? "";
+      const padded = cur.padEnd(vm.lcdCursor.col, " ");
+      const updated = (padded.slice(0, vm.lcdCursor.col) + text + padded.slice(vm.lcdCursor.col + text.length)).slice(0, 16);
+      vm.lcdLines[rowIdx] = updated;
+      vm.lcdCursor.col = Math.min(15, vm.lcdCursor.col + text.length);
     } else if (name === "Serial.print" || name === "Serial.println") {
       const rendered =
         rawArgs.length > 0 ? String(evalExpr(rawArgs[0]!, vm, pinCtx)) : "";

@@ -1,34 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -100 1960 1100">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -100 1060 2060">
   <defs>
-    <linearGradient id="pcb" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="pcb32p" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#1e293b"/>
-      <stop offset="100%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#090d16"/>
     </linearGradient>
-    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#cbd5e1"/>
+    <linearGradient id="shield32p" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
       <stop offset="50%" stop-color="#94a3b8"/>
       <stop offset="100%" stop-color="#64748b"/>
     </linearGradient>
   </defs>
-  <rect x="-70" y="-90" width="1940" height="1080" rx="28" fill="url(#pcb)" stroke="#334155" stroke-width="10"/>
+  <!-- ESP32 38-Pin PCB Body -->
+  <rect x="-65" y="-85" width="1030" height="2020" rx="28" fill="url(#pcb32p)" stroke="#334155" stroke-width="10"/>
+  <!-- Black Pin Header Connector Strips (Left & Right, 19 pins each) -->
+  <rect x="-38" y="-40" width="76" height="1880" rx="10" fill="#111827" stroke="#374151" stroke-width="4"/>
+  <rect x="862" y="-40" width="76" height="1880" rx="10" fill="#111827" stroke="#374151" stroke-width="4"/>
+  <!-- Pin Sockets -->
+  <g fill="#1f2937" stroke="#eab308" stroke-width="5">
+    <circle cx="0" cy="0" r="18"/><circle cx="0" cy="100" r="18"/><circle cx="0" cy="200" r="18"/><circle cx="0" cy="300" r="18"/><circle cx="0" cy="400" r="18"/>
+    <circle cx="0" cy="500" r="18"/><circle cx="0" cy="600" r="18"/><circle cx="0" cy="700" r="18"/><circle cx="0" cy="800" r="18"/><circle cx="0" cy="900" r="18"/>
+    <circle cx="0" cy="1000" r="18"/><circle cx="0" cy="1100" r="18"/><circle cx="0" cy="1200" r="18"/><circle cx="0" cy="1300" r="18"/><circle cx="0" cy="1400" r="18"/>
+    <circle cx="0" cy="1500" r="18"/><circle cx="0" cy="1600" r="18"/><circle cx="0" cy="1700" r="18"/><circle cx="0" cy="1800" r="18"/>
+    <circle cx="900" cy="0" r="18"/><circle cx="900" cy="100" r="18"/><circle cx="900" cy="200" r="18"/><circle cx="900" cy="300" r="18"/><circle cx="900" cy="400" r="18"/>
+    <circle cx="900" cy="500" r="18"/><circle cx="900" cy="600" r="18"/><circle cx="900" cy="700" r="18"/><circle cx="900" cy="800" r="18"/><circle cx="900" cy="900" r="18"/>
+    <circle cx="900" cy="1000" r="18"/><circle cx="900" cy="1100" r="18"/><circle cx="900" cy="1200" r="18"/><circle cx="900" cy="1300" r="18"/><circle cx="900" cy="1400" r="18"/>
+    <circle cx="900" cy="1500" r="18"/><circle cx="900" cy="1600" r="18"/><circle cx="900" cy="1700" r="18"/><circle cx="900" cy="1800" r="18"/>
+  </g>
+  <!-- Left Pin Silkscreen Labels (matching ESP32 GPIO diagram) -->
+  <g font-family="monospace" font-size="24" font-weight="bold" fill="#f8fafc" text-anchor="start">
+    <text x="50" y="8">3V3</text><text x="50" y="108">EN</text><text x="50" y="208">SP</text><text x="50" y="308">SN</text><text x="50" y="408">G34</text>
+    <text x="50" y="508">G35</text><text x="50" y="608">G32</text><text x="50" y="708">G33</text><text x="50" y="808">G25</text><text x="50" y="908">G26</text>
+    <text x="50" y="1008">G27</text><text x="50" y="1108">G14</text><text x="50" y="1208">G12</text><text x="50" y="1308">GND</text><text x="50" y="1408">G13</text>
+    <text x="50" y="1508">SD2</text><text x="50" y="1608">SD3</text><text x="50" y="1708">CMD</text><text x="50" y="1808">V5</text>
+  </g>
+  <!-- Right Pin Silkscreen Labels (matching ESP32 GPIO diagram) -->
+  <g font-family="monospace" font-size="24" font-weight="bold" fill="#f8fafc" text-anchor="end">
+    <text x="850" y="8">GND</text><text x="850" y="108">G23</text><text x="850" y="208">G22</text><text x="850" y="308">TXD</text><text x="850" y="408">RXD</text>
+    <text x="850" y="508">G21</text><text x="850" y="608">GND</text><text x="850" y="708">G19</text><text x="850" y="808">G18</text><text x="850" y="908">G5</text>
+    <text x="850" y="1008">G17</text><text x="850" y="1108">G16</text><text x="850" y="1208">G4</text><text x="850" y="1308">G0</text><text x="850" y="1408">G2</text>
+    <text x="850" y="1508">G15</text><text x="850" y="1608">SD1</text><text x="850" y="1708">SDO</text><text x="850" y="1808">CLK</text>
+  </g>
   <!-- PCB WiFi Meander Antenna -->
-  <rect x="1640" y="90" width="220" height="720" rx="12" fill="#020617"/>
-  <path d="M1670 150 h130 v60 h-100 v60 h100 v60 h-100 v60 h100 v60 h-100 v60 h100 v60 h-100 v60 h130" fill="none" stroke="#eab308" stroke-width="14" stroke-linecap="square"/>
+  <rect x="200" y="-45" width="500" height="205" rx="10" fill="#020617"/>
+  <path d="M240 130 v-115 h75 v90 h75 v-90 h75 v90 h75 v-90 h75 v115" fill="none" stroke="#eab308" stroke-width="14" stroke-linecap="square"/>
   <!-- ESP-WROOM-32 Metal Shield -->
-  <rect x="1120" y="110" width="520" height="680" rx="16" fill="url(#shield)" stroke="#475569" stroke-width="6"/>
-  <text x="1380" y="420" text-anchor="middle" font-family="monospace" font-size="42" font-weight="bold" fill="#1e293b" transform="rotate(-90 1380 420)">ESP-WROOM-32</text>
-  <!-- Micro-USB Port -->
-  <rect x="-95" y="310" width="220" height="280" rx="10" fill="#cbd5e1" stroke="#475569" stroke-width="6"/>
-  <rect x="-70" y="345" width="160" height="210" rx="6" fill="#94a3b8"/>
-  <!-- CP2102 UART & AMS1117 -->
-  <rect x="360" y="340" width="170" height="170" rx="8" fill="#020617" stroke="#475569" stroke-width="4"/>
-  <rect x="640" y="180" width="180" height="110" rx="6" fill="#020617" stroke="#475569" stroke-width="4"/>
-  <!-- EN & BOOT Tactile Buttons -->
-  <rect x="230" y="140" width="120" height="100" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
-  <circle cx="290" cy="190" r="28" fill="#334155"/>
-  <rect x="230" y="660" width="120" height="100" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
-  <circle cx="290" cy="710" r="28" fill="#334155"/>
-  <!-- Silkscreen -->
-  <text x="720" y="540" font-family="sans-serif" font-size="56" font-weight="bold" fill="#f8fafc">ESP32</text>
-  <text x="720" y="600" font-family="monospace" font-size="30" fill="#94a3b8">DevKitC V4</text>
+  <rect x="200" y="175" width="500" height="530" rx="16" fill="url(#shield32p)" stroke="#475569" stroke-width="6"/>
+  <text x="450" y="340" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="bold" fill="#1e293b">ESP-WROOM-32</text>
+  <text x="450" y="425" text-anchor="middle" font-family="sans-serif" font-size="60" font-weight="bold" fill="#334155">CE</text>
+  <text x="450" y="545" text-anchor="middle" font-family="monospace" font-size="22" fill="#475569">ISM 2.4G 802.11b/g/n</text>
+  <!-- AMS1117 3.3V Regulator & CP2102 USB-UART -->
+  <rect x="180" y="1290" width="170" height="210" rx="8" fill="#020617" stroke="#475569" stroke-width="4"/>
+  <text x="265" y="1402" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">AMS1117</text>
+  <rect x="460" y="1280" width="180" height="180" rx="8" fill="#020617" stroke="#475569" stroke-width="4"/>
+  <text x="550" y="1378" text-anchor="middle" font-family="monospace" font-size="22" fill="#94a3b8">CP2102</text>
+  <text x="450" y="830" text-anchor="middle" font-family="sans-serif" font-size="38" font-weight="bold" fill="#f8fafc">ESP32 Board</text>
+  <text x="450" y="875" text-anchor="middle" font-family="monospace" font-size="24" fill="#94a3b8">38-Pin DevKitC</text>
+  <!-- RST & BOOT Tactile Buttons -->
+  <rect x="145" y="1700" width="110" height="105" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+  <circle cx="200" cy="1752" r="25" fill="#334155"/>
+  <text x="275" y="1760" font-family="monospace" font-size="22" font-weight="bold" fill="#f8fafc">RST</text>
+  <rect x="645" y="1700" width="110" height="105" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+  <circle cx="700" cy="1752" r="25" fill="#334155"/>
+  <text x="580" y="1760" font-family="monospace" font-size="22" font-weight="bold" fill="#f8fafc">BOOT</text>
+  <!-- Micro-USB Port at Bottom -->
+  <rect x="345" y="1750" width="210" height="195" rx="10" fill="#cbd5e1" stroke="#475569" stroke-width="6"/>
+  <rect x="375" y="1775" width="150" height="145" rx="6" fill="#94a3b8"/>
 </svg>

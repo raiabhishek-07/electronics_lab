@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -280 560 440">
+  <rect x="-60" y="-260" width="520" height="380" rx="18" fill="#1e293b" stroke="#0f172a" stroke-width="8"/>
+  <rect x="20" y="-220" width="360" height="290" rx="10" fill="#020617"/>
+  <!-- Dim 7-seg outlines -->
+  <path d="M120 -185 h140 M110 -175 v90 M270 -175 v90 M120 -75 h140 M110 -65 v90 M270 -65 v90 M120 35 h140" stroke="#334155" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="325" cy="35" r="14" fill="#334155"/>
+</svg>

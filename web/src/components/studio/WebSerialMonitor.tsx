@@ -3,6 +3,7 @@
 import { Cpu, FileUp, Plug, Send, Trash2, Unplug, UploadCloud, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { compileArduinoToHex } from "@/lib/usb/avrCompiler";
+import { flashBinToEsp32 } from "@/lib/usb/esp32Flasher";
 import { type FlashProgress, type FlashSerialPortLike, flashHexToArduinoUno } from "@/lib/usb/stk500Flasher";
 import { useStudioStore } from "@/stores/useStudioStore";
 
@@ -37,6 +38,8 @@ export function WebSerialMonitor({ onClose }: WebSerialMonitorProps) {
 
   const [flashing, setFlashing] = useState<boolean>(false);
   const [flashProgress, setFlashProgress] = useState<FlashProgress | null>(null);
+  const [baudMode, setBaudMode] = useState<"auto" | "115200" | "57600">("auto");
+  const [flashLogs, setFlashLogs] = useState<string[]>([]);
 
   const graph = useStudioStore((s) => s.graph);
   const activeSourceFileId = useStudioStore((s) => s.activeSourceFileId);
@@ -131,15 +134,24 @@ export function WebSerialMonitor({ onClose }: WebSerialMonitorProps) {
     }
 
     setErrorMsg(null);
+    setFlashLogs([]);
     setFlashing(true);
     try {
       if (connected) {
         await disconnect();
       }
       const port = await serial.requestPort();
-      await flashHexToArduinoUno(port, hexText, (progress) => {
-        setFlashProgress(progress);
-      });
+      await flashHexToArduinoUno(
+        port,
+        hexText,
+        (progress) => {
+          setFlashProgress(progress);
+        },
+        {
+          baudMode,
+          onLog: (line) => setFlashLogs((prev) => [...prev.slice(-30), line]),
+        }
+      );
     } catch (err) {
       if (err instanceof Error && err.name !== "NotFoundError") {
         setErrorMsg(err.message);
@@ -177,6 +189,34 @@ export function WebSerialMonitor({ onClose }: WebSerialMonitorProps) {
 
   async function handleHexFileChosen(file: File | undefined) {
     if (!file) return;
+    if (file.name.toLowerCase().endsWith(".bin")) {
+      const serial = (navigator as NavigatorWithSerial).serial;
+      if (!serial) {
+        setErrorMsg("WebSerial is only supported in desktop Chrome or Edge.");
+        return;
+      }
+      setErrorMsg(null);
+      setFlashLogs([]);
+      setFlashing(true);
+      try {
+        if (connected) await disconnect();
+        const port = await serial.requestPort();
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        await flashBinToEsp32(
+          port,
+          bytes,
+          (progress) => setFlashProgress(progress),
+          (line) => setFlashLogs((prev) => [...prev.slice(-30), line])
+        );
+      } catch (err) {
+        if (err instanceof Error && err.name !== "NotFoundError") {
+          setErrorMsg(err.message);
+        }
+      } finally {
+        setFlashing(false);
+      }
+      return;
+    }
     const hexText = await file.text();
     await flashHexText(hexText);
   }
@@ -276,6 +316,27 @@ export function WebSerialMonitor({ onClose }: WebSerialMonitorProps) {
                   <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
                     100% browser-based ATmega328P compiler — compiles &ldquo;{activeSketch?.path ?? "sketch.ino"}&rdquo; directly to <code>.hex</code> and flashes via WebSerial with zero local tools.
                   </p>
+                  <div className="mt-2 flex items-center gap-2">
+                    <label htmlFor="uno-baud-mode" className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                      Bootloader Baud:
+                    </label>
+                    <select
+                      id="uno-baud-mode"
+                      value={baudMode}
+                      disabled={flashing}
+                      onChange={(e) => setBaudMode(e.target.value as "auto" | "115200" | "57600")}
+                      className="rounded border px-2 py-0.5 text-[11px] font-medium"
+                      style={{
+                        borderColor: "var(--border)",
+                        backgroundColor: "var(--surface)",
+                        color: "var(--text)",
+                      }}
+                    >
+                      <option value="auto">Auto (115200 → 57600)</option>
+                      <option value="115200">115200 (Uno Optiboot)</option>
+                      <option value="57600">57600 (Clone / Old Bootloader)</option>
+                    </select>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -298,16 +359,16 @@ export function WebSerialMonitor({ onClose }: WebSerialMonitorProps) {
                 <div>
                   <div className="flex items-center gap-2 text-sm font-bold">
                     <FileUp className="h-4 w-4 text-amber-500" />
-                    Flash Compiled .hex File Directly (Zero Tools Needed)
+                    Flash Compiled .hex (Uno) or .bin (ESP32) Directly
                   </div>
                   <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
-                    Select any Intel <code>.hex</code> binary (e.g. from Arduino IDE → Sketch → Export Compiled Binary) to flash over USB STK500v1 at 115200 baud.
+                    Select an Intel <code>.hex</code> (Arduino Uno) or <code>.bin</code> (ESP32 DevKitC) firmware image to flash directly via WebSerial.
                   </p>
                 </div>
                 <input
                   ref={hexFileInputRef}
                   type="file"
-                  accept=".hex"
+                  accept=".hex,.bin"
                   className="hidden"
                   onChange={(e) => {
                     void handleHexFileChosen(e.target.files?.[0]);
@@ -322,7 +383,7 @@ export function WebSerialMonitor({ onClose }: WebSerialMonitorProps) {
                   style={{ backgroundColor: "var(--accent)" }}
                 >
                   <FileUp className="h-4 w-4" />
-                  Choose .hex &amp; Flash
+                  Choose .hex / .bin
                 </button>
               </div>
             </div>
@@ -343,6 +404,13 @@ export function WebSerialMonitor({ onClose }: WebSerialMonitorProps) {
                     style={{ width: `${flashProgress.percent}%` }}
                   />
                 </div>
+                {flashLogs.length > 0 ? (
+                  <div className="mt-2 max-h-24 overflow-y-auto rounded bg-slate-950 p-2 font-mono text-[10px] leading-relaxed text-slate-300">
+                    {flashLogs.map((l, i) => (
+                      <div key={i}>{l}</div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>

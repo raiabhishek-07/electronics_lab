@@ -81,4 +81,47 @@ void loop() {
     const parsed = parseIntelHex(hex);
     expect(parsed.totalBytes).toBeGreaterThan(100);
   });
+
+  it("compiles Serial.available/read, tone/noTone, delayMicroseconds, and Servo.attach/write", () => {
+    const code = `
+Servo arm;
+void setup() {
+  Serial.begin(9600);
+  arm.attach(9);
+}
+void loop() {
+  if (Serial.available() > 0) {
+    int c = Serial.read();
+    tone(8, 440, 100);
+    delayMicroseconds(50);
+    noTone(8);
+    arm.write(90);
+    Serial.println(c);
+  }
+}
+`;
+    const { hex } = compileArduinoToHex(code);
+    const parsed = parseIntelHex(hex, 128, 32256);
+    expect(parsed.totalBytes).toBeGreaterThan(140);
+  });
+
+  it("compiles pulseIn() ultrasonic trigger/echo sketch to valid ATmega328P .hex", () => {
+    const code = `
+void setup() {
+  pinMode(7, OUTPUT);
+  pinMode(8, INPUT);
+  Serial.begin(9600);
+}
+void loop() {
+  digitalWrite(7, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(7, LOW);
+  int dur = pulseIn(8, HIGH);
+  Serial.println(dur);
+}
+`;
+    const { hex } = compileArduinoToHex(code);
+    const parsed = parseIntelHex(hex, 128, 32256);
+    expect(parsed.totalBytes).toBeGreaterThan(100);
+  });
 });

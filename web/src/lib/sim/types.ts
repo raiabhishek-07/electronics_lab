@@ -51,6 +51,17 @@ export interface BenchPsuSimState {
   overcurrent: boolean;
 }
 
+export interface LcdDisplaySimState {
+  line1: string;
+  line2: string;
+  powered: boolean;
+}
+
+export interface MotorSimState {
+  rpm: number;
+  voltage: number;
+}
+
 export interface SerialPlotSample {
   timeMs: number;
   values: number[];
@@ -77,6 +88,12 @@ export interface SimulationSnapshot {
   logicAnalyzers: Record<number, LogicAnalyzerSimState>;
   /** Benchtop adjustable DC power supply telemetry keyed by `part.id`. */
   benchPsuStates: Record<number, BenchPsuSimState>;
+  /** 16x2 I2C LCD character buffers keyed by `part.id`. */
+  lcdDisplays: Record<number, LcdDisplaySimState>;
+  /** 7-segment display active segments (`a`..`g`) keyed by `part.id`. */
+  sevenSegStates: Record<number, Record<string, boolean>>;
+  /** DC motor speed/voltage telemetry keyed by `part.id`. */
+  motorStates: Record<number, MotorSimState>;
   /** Currently driven MCU digital/PWM pin outputs (`"partId:pinId"` -> Volts). */
   mcuPinVoltages: Record<string, number>;
   /** Buffered lines printed via Arduino `Serial.print` / `Serial.println`. */
@@ -97,6 +114,9 @@ export const EMPTY_SIM_SNAPSHOT: SimulationSnapshot = {
   oscilloscopes: {},
   logicAnalyzers: {},
   benchPsuStates: {},
+  lcdDisplays: {},
+  sevenSegStates: {},
+  motorStates: {},
   mcuPinVoltages: {},
   serialLogs: [],
   serialPlotSamples: [],

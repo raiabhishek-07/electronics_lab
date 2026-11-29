@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -460 860 520">
+  <rect x="-60" y="-440" width="820" height="470" rx="22" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="8"/>
+  <!-- PCB Spiral RF Antenna -->
+  <rect x="60" y="-395" width="580" height="280" rx="18" fill="none" stroke="#bae6fd" stroke-width="10"/>
+  <rect x="90" y="-365" width="520" height="220" rx="14" fill="none" stroke="#bae6fd" stroke-width="8"/>
+  <rect x="120" y="-335" width="460" height="160" rx="10" fill="none" stroke="#bae6fd" stroke-width="6"/>
+  <rect x="520" y="-130" width="90" height="90" rx="6" fill="#0f172a"/>
+  <text x="350" y="-240" text-anchor="middle" font-family="sans-serif" font-size="38" font-weight="bold" fill="#f8fafc">RFID RC522</text>
+  <rect x="-25" y="-30" width="750" height="50" rx="6" fill="#111827"/>
+</svg>

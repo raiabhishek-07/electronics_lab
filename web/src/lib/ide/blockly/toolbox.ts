@@ -62,6 +62,30 @@ export const ARDUINO_BLOCKLY_TOOLBOX: Blockly.utils.toolbox.ToolboxInfo = {
             VALUE: { shadow: { type: "text", fields: { TEXT: "Hello Seko Labs!" } } },
           },
         },
+        { kind: "block", type: "seko_serial_available" },
+        { kind: "block", type: "seko_serial_read" },
+      ],
+    },
+    {
+      kind: "category",
+      name: "Actuators",
+      colour: "280",
+      contents: [
+        {
+          kind: "block",
+          type: "seko_servo_write",
+          inputs: {
+            ANGLE: { shadow: { type: "math_number", fields: { NUM: 90 } } },
+          },
+        },
+        {
+          kind: "block",
+          type: "seko_tone",
+          inputs: {
+            FREQ: { shadow: { type: "math_number", fields: { NUM: 440 } } },
+          },
+        },
+        { kind: "block", type: "seko_no_tone" },
       ],
     },
     {

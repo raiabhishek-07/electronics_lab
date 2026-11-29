@@ -63,13 +63,20 @@ describe("Intel HEX Parser & WebSerial STK500v1 Flasher", () => {
     };
 
     const progressUpdates: number[] = [];
-    const result = await flashHexToArduinoUno(mockPort, SAMPLE_HEX, (p) => {
-      progressUpdates.push(p.percent);
-    });
+    const logs: string[] = [];
+    const result = await flashHexToArduinoUno(
+      mockPort,
+      SAMPLE_HEX,
+      (p) => {
+        progressUpdates.push(p.percent);
+      },
+      { baudMode: "115200", onLog: (line) => logs.push(line) }
+    );
 
     expect(result.totalBytes).toBe(20);
     expect(result.pageCount).toBe(1);
     expect(progressUpdates[progressUpdates.length - 1]).toBe(100);
+    expect(logs.some((l) => l.includes("Synced on attempt 1"))).toBe(true);
     // Sync (0x30), Enter Progmode (0x50), Load Addr (0x55), Prog Page (0x64), Leave Progmode (0x51)
     expect(txPackets.map((p) => p[0])).toEqual([0x30, 0x50, 0x55, 0x64, 0x51]);
   });
