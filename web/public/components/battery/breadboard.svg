@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-160 -50 420 650">
+  <defs>
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b45309"/>
+      <stop offset="35%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <!-- Terminals -->
+  <rect x="-24" y="-35" width="48" height="75" rx="8" fill="#cbd5e1" stroke="#64748b" stroke-width="4"/>
+  <rect x="76" y="-35" width="48" height="75" rx="8" fill="#cbd5e1" stroke="#64748b" stroke-width="4"/>
+  <!-- Top Copper Band -->
+  <rect x="-140" y="30" width="380" height="190" rx="22" fill="url(#copper)" stroke="#78350f" stroke-width="6"/>
+  <!-- Lower Black Body -->
+  <rect x="-140" y="190" width="380" height="390" rx="22" fill="url(#body)" stroke="#0f172a" stroke-width="6"/>
+  <text x="50" y="140" text-anchor="middle" font-family="sans-serif" font-size="56" font-weight="bold" fill="#0f172a">9V</text>
+  <text x="50" y="360" text-anchor="middle" font-family="sans-serif" font-size="38" font-weight="bold" fill="#f8fafc">SEKO</text>
+  <text x="50" y="410" text-anchor="middle" font-family="monospace" font-size="26" fill="#94a3b8">ALKALINE</text>
+  <text x="0" y="95" text-anchor="middle" font-family="monospace" font-size="34" font-weight="bold" fill="#0f172a">-</text>
+  <text x="100" y="95" text-anchor="middle" font-family="monospace" font-size="34" font-weight="bold" fill="#dc2626">+</text>
+</svg>

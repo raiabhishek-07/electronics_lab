@@ -1,0 +1,19 @@
+.DS_Store
+*.o
+.cache/
+*.dez.autosave
+
+# Engine WASM build intermediates
+engine/build/
+engine/build-*/
+engine/external/
+
+# Next.js web app dependencies, build, and synced public assets
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/public/assets/
+web/public/examples/
+web/public/wasm/
+web/*.tsbuildinfo

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -50 760 460">
+  <rect x="-65" y="-35" width="730" height="430" rx="26" fill="#1e293b" stroke="#475569" stroke-width="8"/>
+  <rect x="-30" y="0" width="460" height="295" rx="14" fill="#050a14" stroke="#334155" stroke-width="6"/>
+  <path d="M-10 150 L50 150 L50 70 L130 70 L130 220 L210 220 L210 70 L290 70 L290 150 L410 150" fill="none" stroke="#facc15" stroke-width="6"/>
+  <path d="M-10 190 Q90 90 190 190 T390 190" fill="none" stroke="#22d3ee" stroke-width="5"/>
+  <circle cx="520" cy="70" r="34" fill="#334155" stroke="#64748b" stroke-width="4"/>
+  <circle cx="520" cy="175" r="34" fill="#334155" stroke="#64748b" stroke-width="4"/>
+  <circle cx="605" cy="70" r="24" fill="#020617" stroke="#eab308" stroke-width="5"/>
+  <circle cx="605" cy="175" r="24" fill="#020617" stroke="#22d3ee" stroke-width="5"/>
+  <text x="-10" y="355" font-family="monospace" font-size="28" font-weight="bold" fill="#facc15">CH1</text>
+  <text x="90" y="355" font-family="monospace" font-size="28" font-weight="bold" fill="#22d3ee">CH2</text>
+  <text x="190" y="355" font-family="monospace" font-size="28" font-weight="bold" fill="#94a3b8">GND</text>
+</svg>

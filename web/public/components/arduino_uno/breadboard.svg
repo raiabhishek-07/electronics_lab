@@ -1,0 +1,258 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-270 -20 2990 2140" width="2990" height="2140">
+  <defs>
+    <linearGradient id="unoPcb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b8c96"/>
+      <stop offset="100%" stop-color="#066972"/>
+    </linearGradient>
+    <linearGradient id="metalSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e5e7eb"/>
+      <stop offset="45%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="icBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#27272a"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Chamfered Arduino Uno R3 PCB Body (0,0 -> 2700x2100 mils) -->
+  <polygon
+    points="0,0 2600,0 2700,100 2700,1940 2600,2100 0,2100"
+    fill="url(#unoPcb)"
+    stroke="#044b52"
+    stroke-width="14"
+    stroke-linejoin="round"
+  />
+  <!-- Subtle inner silkscreen frame -->
+  <polygon
+    points="22,22 2590,22 2678,110 2678,1932 2590,2078 22,2078"
+    fill="none"
+    stroke="#2dd4bf"
+    stroke-opacity="0.22"
+    stroke-width="6"
+  />
+
+  <!-- 4 Gold-Rimmed Mounting Holes -->
+  <g>
+    <circle cx="550" cy="110" r="68" fill="#d4af37" stroke="#854d0e" stroke-width="6"/>
+    <circle cx="550" cy="110" r="44" fill="#0f172a"/>
+
+    <circle cx="600" cy="1990" r="68" fill="#d4af37" stroke="#854d0e" stroke-width="6"/>
+    <circle cx="600" cy="1990" r="44" fill="#0f172a"/>
+
+    <circle cx="2560" cy="600" r="68" fill="#d4af37" stroke="#854d0e" stroke-width="6"/>
+    <circle cx="2560" cy="600" r="44" fill="#0f172a"/>
+
+    <circle cx="2560" cy="1440" r="68" fill="#d4af37" stroke="#854d0e" stroke-width="6"/>
+    <circle cx="2560" cy="1440" r="44" fill="#0f172a"/>
+  </g>
+
+  <!-- USB Type-B Connector (left edge overhang) -->
+  <g>
+    <rect x="-250" y="300" width="650" height="520" rx="14" fill="url(#metalSheen)" stroke="#64748b" stroke-width="10"/>
+    <rect x="-250" y="345" width="75" height="430" rx="6" fill="#475569"/>
+    <rect x="35" y="355" width="320" height="410" rx="8" fill="none" stroke="#94a3b8" stroke-width="6"/>
+    <line x1="-170" y1="420" x2="350" y2="420" stroke="#f8fafc" stroke-opacity="0.45" stroke-width="8"/>
+  </g>
+
+  <!-- DC Barrel Power Jack (7-12V) -->
+  <g>
+    <rect x="-180" y="1500" width="580" height="420" rx="14" fill="#18181b" stroke="#3f3f46" stroke-width="10"/>
+    <rect x="-180" y="1555" width="90" height="310" rx="6" fill="#09090b"/>
+    <circle cx="110" cy="1710" r="85" fill="#27272a" stroke="#52525b" stroke-width="6"/>
+    <circle cx="110" cy="1710" r="32" fill="#cbd5e1"/>
+  </g>
+
+  <!-- Tactile RESET Pushbutton (top-left) -->
+  <g>
+    <rect x="260" y="75" width="220" height="170" rx="12" fill="#e2e8f0" stroke="#64748b" stroke-width="8"/>
+    <circle cx="370" cy="160" r="48" fill="#f8fafc" stroke="#94a3b8" stroke-width="6"/>
+    <text x="370" y="295" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="38" font-weight="700" fill="#e2e8f0">RESET</text>
+  </g>
+
+  <!-- Voltage Regulator & Electrolytic Filter Capacitors -->
+  <g>
+    <rect x="490" y="1480" width="160" height="270" rx="8" fill="#1e293b" stroke="#475569" stroke-width="6"/>
+    <rect x="490" y="1410" width="160" height="75" rx="4" fill="#cbd5e1"/>
+    <circle cx="755" cy="1535" r="82" fill="#cbd5e1" stroke="#64748b" stroke-width="6"/>
+    <path d="M 685,1535 A 70,70 0 0,1 825,1535 Z" fill="#1e293b" fill-opacity="0.78"/>
+    <circle cx="755" cy="1720" r="82" fill="#cbd5e1" stroke="#64748b" stroke-width="6"/>
+    <path d="M 685,1720 A 70,70 0 0,1 825,1720 Z" fill="#1e293b" fill-opacity="0.78"/>
+  </g>
+
+  <!-- ATmega16U2 USB Interface IC + 16 MHz Crystal -->
+  <g>
+    <rect x="520" y="455" width="210" height="210" rx="10" fill="url(#icBody)" stroke="#52525b" stroke-width="6"/>
+    <circle cx="555" cy="490" r="14" fill="#94a3b8"/>
+    <!-- Crystal -->
+    <rect x="515" y="755" width="230" height="95" rx="38" fill="url(#metalSheen)" stroke="#64748b" stroke-width="6"/>
+    <text x="630" y="817" text-anchor="middle" font-family="monospace" font-size="34" font-weight="700" fill="#334155">16.000</text>
+  </g>
+
+  <!-- Status SMD LEDs (ON, TX, RX, L=D13) -->
+  <g font-family="ui-sans-serif,system-ui,sans-serif" font-size="36" font-weight="700" fill="#f0fdfa">
+    <!-- L (Pin 13 LED) -->
+    <rect x="1030" y="425" width="60" height="32" rx="4" fill="#facc15" stroke="#ca8a04" stroke-width="4"/>
+    <text x="1115" y="453">L</text>
+    <!-- TX / RX -->
+    <rect x="1030" y="505" width="60" height="32" rx="4" fill="#fb923c" stroke="#c2410c" stroke-width="4"/>
+    <text x="1115" y="533">TX</text>
+    <rect x="1030" y="585" width="60" height="32" rx="4" fill="#fb923c" stroke="#c2410c" stroke-width="4"/>
+    <text x="1115" y="613">RX</text>
+    <!-- ON -->
+    <rect x="2080" y="725" width="62" height="34" rx="4" fill="#22c55e" stroke="#15803d" stroke-width="4"/>
+    <text x="2080" y="795">ON</text>
+  </g>
+
+  <!-- Board Silkscreen Branding -->
+  <g fill="#f0fdfa" font-family="ui-sans-serif,system-ui,sans-serif">
+    <text x="1380" y="655" font-size="112" font-weight="800" letter-spacing="4">UNO</text>
+    <text x="1380" y="745" font-size="54" font-weight="700" fill="#ccfbf1">ARDUINO REV3 · SEKO LABS</text>
+    <rect x="1380" y="785" width="540" height="10" rx="5" fill="#99f6e4" fill-opacity="0.5"/>
+  </g>
+
+  <!-- ATmega328P 28-pin DIP IC in Socket -->
+  <g>
+    <!-- Socket base -->
+    <rect x="1040" y="1210" width="1460" height="440" rx="14" fill="#0f172a" stroke="#475569" stroke-width="8"/>
+    <!-- Gold pins top & bottom (14 per side) -->
+    <g fill="#d4af37">
+      <rect x="1100" y="1175" width="44" height="35" rx="4"/>
+      <rect x="1200" y="1175" width="44" height="35" rx="4"/>
+      <rect x="1300" y="1175" width="44" height="35" rx="4"/>
+      <rect x="1400" y="1175" width="44" height="35" rx="4"/>
+      <rect x="1500" y="1175" width="44" height="35" rx="4"/>
+      <rect x="1600" y="1175" width="44" height="35" rx="4"/>
+      <rect x="1700" y="1175" width="44" height="35" rx="4"/>
+      <rect x="1800" y="1175" width="44" height="35" rx="4"/>
+      <rect x="1900" y="1175" width="44" height="35" rx="4"/>
+      <rect x="2000" y="1175" width="44" height="35" rx="4"/>
+      <rect x="2100" y="1175" width="44" height="35" rx="4"/>
+      <rect x="2200" y="1175" width="44" height="35" rx="4"/>
+      <rect x="2300" y="1175" width="44" height="35" rx="4"/>
+      <rect x="2400" y="1175" width="44" height="35" rx="4"/>
+
+      <rect x="1100" y="1650" width="44" height="35" rx="4"/>
+      <rect x="1200" y="1650" width="44" height="35" rx="4"/>
+      <rect x="1300" y="1650" width="44" height="35" rx="4"/>
+      <rect x="1400" y="1650" width="44" height="35" rx="4"/>
+      <rect x="1500" y="1650" width="44" height="35" rx="4"/>
+      <rect x="1600" y="1650" width="44" height="35" rx="4"/>
+      <rect x="1700" y="1650" width="44" height="35" rx="4"/>
+      <rect x="1800" y="1650" width="44" height="35" rx="4"/>
+      <rect x="1900" y="1650" width="44" height="35" rx="4"/>
+      <rect x="2000" y="1650" width="44" height="35" rx="4"/>
+      <rect x="2100" y="1650" width="44" height="35" rx="4"/>
+      <rect x="2200" y="1650" width="44" height="35" rx="4"/>
+      <rect x="2300" y="1650" width="44" height="35" rx="4"/>
+      <rect x="2400" y="1650" width="44" height="35" rx="4"/>
+    </g>
+    <!-- Plastic chip body + half-moon notch -->
+    <rect x="1080" y="1245" width="1380" height="370" rx="10" fill="url(#icBody)" stroke="#3f3f46" stroke-width="6"/>
+    <path d="M 1080,1380 A 50,50 0 0,1 1080,1480" fill="#09090b" stroke="#52525b" stroke-width="4"/>
+    <text x="1770" y="1445" text-anchor="middle" font-family="monospace" font-size="52" font-weight="700" fill="#a1a1aa">ATMEGA328P-PU</text>
+  </g>
+
+  <!-- 6-pin ICSP Header (right edge) -->
+  <g>
+    <rect x="2420" y="880" width="210" height="300" rx="8" fill="#18181b" stroke="#3f3f46" stroke-width="6"/>
+    <circle cx="2475" cy="940" r="22" fill="#d4af37"/>
+    <circle cx="2575" cy="940" r="22" fill="#d4af37"/>
+    <circle cx="2475" cy="1030" r="22" fill="#d4af37"/>
+    <circle cx="2575" cy="1030" r="22" fill="#d4af37"/>
+    <circle cx="2475" cy="1120" r="22" fill="#d4af37"/>
+    <circle cx="2575" cy="1120" r="22" fill="#d4af37"/>
+  </g>
+
+  <!-- TOP DIGITAL HEADER STRIP (y = 100): SCL(840)..D8(1740) and D7(1900)..D0(2600) -->
+  <g>
+    <rect x="785" y="45" width="1010" height="110" rx="8" fill="#111827" stroke="#374151" stroke-width="6"/>
+    <rect x="1845" y="45" width="810" height="110" rx="8" fill="#111827" stroke="#374151" stroke-width="6"/>
+    <!-- Silkscreen section headers -->
+    <text x="1790" y="340" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="42" font-weight="700" fill="#ccfbf1">DIGITAL (PWM~)</text>
+    <!-- Top Pin Silkscreen Labels -->
+    <g font-family="monospace" font-size="34" font-weight="700" fill="#f8fafc" text-anchor="middle">
+      <text x="840" y="210">SCL</text>
+      <text x="940" y="210">SDA</text>
+      <text x="1040" y="210">AREF</text>
+      <text x="1140" y="210">GND</text>
+      <text x="1240" y="210">13</text>
+      <text x="1340" y="210">12</text>
+      <text x="1440" y="210">~11</text>
+      <text x="1540" y="210">~10</text>
+      <text x="1640" y="210">~9</text>
+      <text x="1740" y="210">8</text>
+      <text x="1900" y="210">7</text>
+      <text x="2000" y="210">~6</text>
+      <text x="2100" y="210">~5</text>
+      <text x="2200" y="210">4</text>
+      <text x="2300" y="210">~3</text>
+      <text x="2400" y="210">2</text>
+      <text x="2500" y="210">TX1</text>
+      <text x="2600" y="210">RX0</text>
+    </g>
+    <!-- Exact Plated Gold Pin Sockets at y=100 -->
+    <g>
+      <g transform="translate(840,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(940,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1040,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1140,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1240,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1340,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1440,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1540,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1640,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1740,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1900,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2000,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2100,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2200,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2300,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2400,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2500,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2600,100)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+    </g>
+  </g>
+
+  <!-- BOTTOM POWER & ANALOG HEADER STRIP (y = 2000): NC(1060)..VIN(1760), A0(1960)..A5(2460) -->
+  <g>
+    <rect x="1005" y="1945" width="810" height="110" rx="8" fill="#111827" stroke="#374151" stroke-width="6"/>
+    <rect x="1905" y="1945" width="610" height="110" rx="8" fill="#111827" stroke="#374151" stroke-width="6"/>
+    <text x="1410" y="1820" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="40" font-weight="700" fill="#ccfbf1">POWER</text>
+    <text x="2210" y="1820" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="40" font-weight="700" fill="#ccfbf1">ANALOG IN</text>
+    <!-- Bottom Pin Silkscreen Labels -->
+    <g font-family="monospace" font-size="31" font-weight="700" fill="#f8fafc" text-anchor="middle">
+      <text x="1060" y="1915">NC</text>
+      <text x="1160" y="1915">IOREF</text>
+      <text x="1260" y="1915">RST</text>
+      <text x="1360" y="1915">3V3</text>
+      <text x="1460" y="1915">5V</text>
+      <text x="1560" y="1915">GND</text>
+      <text x="1660" y="1915">GND</text>
+      <text x="1760" y="1915">VIN</text>
+      <text x="1960" y="1915">A0</text>
+      <text x="2060" y="1915">A1</text>
+      <text x="2160" y="1915">A2</text>
+      <text x="2260" y="1915">A3</text>
+      <text x="2360" y="1915">A4</text>
+      <text x="2460" y="1915">A5</text>
+    </g>
+    <!-- Exact Plated Gold Pin Sockets at y=2000 -->
+    <g>
+      <g transform="translate(1060,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1160,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1260,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1360,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1460,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1560,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1660,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1760,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(1960,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2060,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2160,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2260,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2360,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+      <g transform="translate(2460,2000)"><rect x="-28" y="-28" width="56" height="56" rx="6" fill="#09090b" stroke="#d4af37" stroke-width="6"/></g>
+    </g>
+  </g>
+</svg>

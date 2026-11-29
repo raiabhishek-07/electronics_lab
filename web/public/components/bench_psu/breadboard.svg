@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -50 560 380">
+  <rect x="-65" y="-35" width="530" height="350" rx="22" fill="#1e293b" stroke="#475569" stroke-width="8"/>
+  <rect x="-25" y="10" width="310" height="140" rx="12" fill="#020617" stroke="#334155" stroke-width="4"/>
+  <text x="130" y="75" text-anchor="middle" font-family="monospace" font-size="42" font-weight="bold" fill="#fbbf24">DC PSU</text>
+  <text x="130" y="122" text-anchor="middle" font-family="monospace" font-size="26" fill="#22d3ee">0 - 12V</text>
+  <circle cx="370" cy="80" r="46" fill="#334155" stroke="#94a3b8" stroke-width="5"/>
+  <circle cx="0" cy="245" r="24" fill="#0f172a" stroke="#94a3b8" stroke-width="5"/>
+  <circle cx="100" cy="245" r="24" fill="#dc2626" stroke="#fca5a5" stroke-width="5"/>
+</svg>

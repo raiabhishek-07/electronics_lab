@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -60 560 440">
+  <defs>
+    <linearGradient id="sg90" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <!-- Mounting Tabs -->
+  <rect x="-105" y="120" width="530" height="50" rx="8" fill="#0369a1" stroke="#075985" stroke-width="4"/>
+  <!-- Servo Body -->
+  <rect x="-40" y="30" width="400" height="240" rx="16" fill="url(#sg90)" stroke="#0369a1" stroke-width="6"/>
+  <!-- Gear Housing -->
+  <circle cx="80" cy="150" r="78" fill="#0ea5e9" stroke="#0369a1" stroke-width="5"/>
+  <circle cx="80" cy="150" r="24" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+  <!-- Label -->
+  <rect x="180" y="95" width="150" height="110" rx="8" fill="#0f172a" opacity="0.85"/>
+  <text x="255" y="145" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="bold" fill="#f8fafc">SG90</text>
+  <text x="255" y="182" text-anchor="middle" font-family="monospace" font-size="22" fill="#38bdf8">MICRO SERVO</text>
+  <!-- 3-wire ribbon -->
+  <rect x="-10" y="270" width="24" height="90" fill="#f97316"/>
+  <rect x="90" y="270" width="24" height="90" fill="#ef4444"/>
+  <rect x="190" y="270" width="24" height="90" fill="#78350f"/>
+</svg>

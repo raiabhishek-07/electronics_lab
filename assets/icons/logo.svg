@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="seko-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="seko-trace" x1="24" y1="24" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#1F6FE5"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#seko-bg)"/>
+  <!-- Circuit trace "S" path -->
+  <path d="M88 38H52C43.163 38 36 45.163 36 54C36 62.837 43.163 70 52 70H76C84.837 70 92 77.163 92 86C92 94.837 84.837 102 76 102H40" stroke="url(#seko-trace)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- PCB solder pads -->
+  <circle cx="88" cy="38" r="9" fill="#0F172A" stroke="#38BDF8" stroke-width="4.5"/>
+  <circle cx="40" cy="102" r="9" fill="#0F172A" stroke="#1F6FE5" stroke-width="4.5"/>
+  <circle cx="64" cy="70" r="6" fill="#38BDF8"/>
+</svg>

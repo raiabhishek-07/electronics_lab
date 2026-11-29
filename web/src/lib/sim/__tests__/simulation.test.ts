@@ -1,0 +1,313 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { dezToCircuitGraph } from "@/lib/circuit/dezConverter";
+import { solveCircuitNets } from "@/lib/circuit/netlist";
+import type { CircuitGraph } from "@/lib/circuit/types";
+import { parseDezDocument } from "@/lib/dez/validator";
+import { BrowserSimulationSession } from "../simulationEngine";
+
+function loadExample(fileName: string) {
+  const raw = fs.readFileSync(
+    path.resolve(process.cwd(), "..", "assets", "examples", fileName),
+    "utf8"
+  );
+  const parsed = parseDezDocument(raw);
+  if (!parsed.ok) throw new Error(parsed.error);
+  const graph = dezToCircuitGraph(parsed.data);
+  const netlist = solveCircuitNets(graph);
+  return { graph, netlist };
+}
+
+describe("Unified Browser MNA & Arduino Simulation Engine", () => {
+  it("illuminates the LED in LED_with_battery.dez with realistic current", () => {
+    const { graph, netlist } = loadExample("LED_with_battery.dez");
+    const sim = new BrowserSimulationSession();
+    const snap = sim.step(graph, netlist, 20, new Set());
+
+    expect(snap.running).toBe(true);
+    const led = graph.parts.find((p) => p.type === "led");
+    expect(led).toBeDefined();
+    if (!led) return;
+
+    const ledState = snap.ledStates[led.id];
+    expect(ledState).toBeDefined();
+    expect(ledState?.brightness).toBeGreaterThan(0.5);
+    expect(ledState?.currentMa).toBeGreaterThan(10);
+    expect(ledState?.overcurrent).toBe(false);
+  });
+
+  it("solves Voltage_divider_multimeter.dez to read ~4.50 V on the virtual multimeter", () => {
+    const { graph, netlist } = loadExample("Voltage_divider_multimeter.dez");
+    const sim = new BrowserSimulationSession();
+    const snap = sim.step(graph, netlist, 20, new Set());
+
+    const dmm = graph.parts.find((p) => p.type === "multimeter");
+    expect(dmm).toBeDefined();
+    if (!dmm) return;
+
+    const reading = snap.multimeterReadings[dmm.id];
+    expect(reading).toBeDefined();
+    const volts = Number.parseFloat(reading ?? "0");
+    expect(volts).toBeGreaterThan(4.3);
+    expect(volts).toBeLessThan(4.7);
+  });
+
+  it("runs Arduino Blink sketch in Arduino_LED_on_pin_13.dez, toggling LED and streaming Serial output", () => {
+    const { graph, netlist } = loadExample("Arduino_LED_on_pin_13.dez");
+    const sim = new BrowserSimulationSession();
+    const led = graph.parts.find((p) => p.type === "led");
+    expect(led).toBeDefined();
+    if (!led) return;
+
+    // First 30ms step: setup() runs, D13 set HIGH, Serial prints Blink started & Blink #1
+    const snap1 = sim.step(graph, netlist, 30, new Set());
+    expect(snap1.mcuPinVoltages["1:D13"]).toBe(5);
+    expect(snap1.ledStates[led.id]?.brightness).toBeGreaterThan(0.5);
+    expect(snap1.serialLogs.some((l) => l.includes("Blink started"))).toBe(true);
+    expect(snap1.serialLogs.some((l) => l.includes("Blink #1"))).toBe(true);
+
+    // Advance past the 1000ms delay so digitalWrite(LED_PIN, LOW) executes
+    let snapLow = snap1;
+    for (let i = 0; i < 40; i++) {
+      snapLow = sim.step(graph, netlist, 30, new Set());
+    }
+    expect(snapLow.mcuPinVoltages["1:D13"]).toBe(0);
+    expect(snapLow.ledStates[led.id]?.brightness).toBe(0);
+  });
+
+  it("oscillates NE555 astable output across transient capacitor steps in 555_LED_blinker.dez", () => {
+    const { graph, netlist } = loadExample("555_LED_blinker.dez");
+    const sim = new BrowserSimulationSession();
+    const led = graph.parts.find((p) => p.type === "led");
+    expect(led).toBeDefined();
+    if (!led) return;
+
+    const brightnessSamples: number[] = [];
+    for (let i = 0; i < 60; i++) {
+      const snap = sim.step(graph, netlist, 5, new Set());
+      brightnessSamples.push(snap.ledStates[led.id]?.brightness ?? 0);
+    }
+
+    const hasOn = brightnessSamples.some((b) => b > 0.3);
+    const hasOff = brightnessSamples.some((b) => b < 0.1);
+    expect(hasOn).toBe(true);
+    expect(hasOff).toBe(true);
+  });
+
+  it("simulates INPUT_PULLUP + digitalRead + if/else responding to a pressed tactile pushbutton", () => {
+    const buttonSketch = `
+void setup() {
+  pinMode(13, OUTPUT);
+  pinMode(2, INPUT_PULLUP);
+  Serial.begin(9600);
+}
+void loop() {
+  if (digitalRead(2) == LOW) {
+    digitalWrite(13, HIGH);
+    Serial.println("BTN:DOWN");
+  } else {
+    digitalWrite(13, LOW);
+  }
+  delay(20);
+}
+`;
+    const graph: CircuitGraph = {
+      format: "seko-circuit-graph",
+      version: 1,
+      title: "Button Test",
+      notes: "",
+      nextId: 10,
+      parts: [
+        { id: 1, type: "arduino_uno", label: "UNO1", views: { breadboard: { at: [0, 0] } }, props: {} },
+        { id: 2, type: "pushbutton", label: "SW1", views: { breadboard: { at: [500, 0] } }, props: {} },
+        { id: 3, type: "resistor", label: "R1", views: { breadboard: { at: [800, 0] } }, props: { resistance: "220Ω" } },
+        { id: 4, type: "led", label: "LED1", views: { breadboard: { at: [1000, 0] } }, props: { color: "Red" } },
+      ],
+      wires: [
+        { id: 5, view: "breadboard", color: "#22c55e", from: { part: 1, pin: "D2" }, to: { part: 2, pin: "pin1" }, points: [[100, 0], [500, 0]] },
+        { id: 6, view: "breadboard", color: "#1e293b", from: { part: 2, pin: "pin2" }, to: { part: 1, pin: "GND" }, points: [[700, 0], [200, 100]] },
+        { id: 7, view: "breadboard", color: "#f97316", from: { part: 1, pin: "D13" }, to: { part: 3, pin: "pin0" }, points: [[300, 200], [800, 0]] },
+        { id: 8, view: "breadboard", color: "#f97316", from: { part: 3, pin: "pin1" }, to: { part: 4, pin: "anode" }, points: [[900, 0], [1000, 0]] },
+        { id: 9, view: "breadboard", color: "#1e293b", from: { part: 4, pin: "cathode" }, to: { part: 1, pin: "GND" }, points: [[1100, 0], [200, 100]] },
+      ],
+      library: {},
+      sourceFiles: [{ id: "uno:1", partId: 1, path: "sketch.ino", language: "ino", content: buttonSketch }],
+      legacyMeta: {},
+    };
+
+    const netlist = solveCircuitNets(graph);
+    const sim = new BrowserSimulationSession();
+
+    // Released: INPUT_PULLUP holds D2 near 5V => digitalRead(2) is HIGH => D13 stays 0V
+    const released = sim.step(graph, netlist, 25, new Set());
+    expect(released.mcuPinVoltages["1:D13"]).toBe(0);
+    expect(released.ledStates[4]?.brightness).toBe(0);
+
+    // Pressed: SW1 bridges D2 to GND => digitalRead(2) is LOW => D13 drives HIGH & Serial logs BTN:DOWN
+    const pressed = sim.step(graph, netlist, 25, new Set([2]));
+    expect(pressed.mcuPinVoltages["1:D13"]).toBe(5);
+    expect(pressed.ledStates[4]?.brightness).toBeGreaterThan(0.5);
+    expect(pressed.serialLogs.some((line) => line.includes("BTN:DOWN"))).toBe(true);
+  });
+
+  it("simulates analogRead(A0) + map() + analogWrite() + for loop with a Potentiometer", () => {
+    const potSketch = `
+int sensorValue = 0;
+void setup() {
+  pinMode(9, OUTPUT);
+  Serial.begin(9600);
+}
+void loop() {
+  sensorValue = analogRead(A0);
+  analogWrite(9, map(sensorValue, 0, 1023, 0, 255));
+  for (int i = 0; i < 2; i++) {
+    Serial.println("POT=" + String(sensorValue));
+  }
+  delay(50);
+}
+`;
+    const baseGraph: CircuitGraph = {
+      format: "seko-circuit-graph",
+      version: 1,
+      title: "Pot Dimmer Test",
+      notes: "",
+      nextId: 11,
+      parts: [
+        { id: 1, type: "arduino_uno", label: "UNO1", views: { breadboard: { at: [0, 0] } }, props: {} },
+        { id: 2, type: "potentiometer", label: "RV1", views: { breadboard: { at: [400, 0] } }, props: { resistance: "10kΩ", position: "75%" } },
+        { id: 3, type: "resistor", label: "R1", views: { breadboard: { at: [700, 0] } }, props: { resistance: "220Ω" } },
+        { id: 4, type: "led", label: "LED1", views: { breadboard: { at: [900, 0] } }, props: { color: "Green" } },
+      ],
+      wires: [
+        { id: 5, view: "breadboard", color: "#ef4444", from: { part: 1, pin: "5V" }, to: { part: 2, pin: "leg1" }, points: [[100, 200], [400, 0]] },
+        { id: 6, view: "breadboard", color: "#1e293b", from: { part: 2, pin: "leg2" }, to: { part: 1, pin: "GND" }, points: [[600, 0], [200, 200]] },
+        { id: 7, view: "breadboard", color: "#3b82f6", from: { part: 2, pin: "wiper" }, to: { part: 1, pin: "A0" }, points: [[500, 0], [300, 200]] },
+        { id: 8, view: "breadboard", color: "#f97316", from: { part: 1, pin: "D9" }, to: { part: 3, pin: "pin0" }, points: [[400, 200], [700, 0]] },
+        { id: 9, view: "breadboard", color: "#f97316", from: { part: 3, pin: "pin1" }, to: { part: 4, pin: "anode" }, points: [[800, 0], [900, 0]] },
+        { id: 10, view: "breadboard", color: "#1e293b", from: { part: 4, pin: "cathode" }, to: { part: 1, pin: "GND" }, points: [[1000, 0], [200, 200]] },
+      ],
+      library: {},
+      sourceFiles: [{ id: "uno:1", partId: 1, path: "sketch.ino", language: "ino", content: potSketch }],
+      legacyMeta: {},
+    };
+
+    const netlist = solveCircuitNets(baseGraph);
+    const sim = new BrowserSimulationSession();
+
+    // At 75% wiper (leg1=5V, leg2=GND): V(A0) = 5V * (1 - 0.75) = 1.25V -> D9 PWM ~= 1.24V
+    const snapLow = sim.step(baseGraph, netlist, 60, new Set());
+    expect(snapLow.mcuPinVoltages["1:D9"]).toBeGreaterThan(1.0);
+    expect(snapLow.mcuPinVoltages["1:D9"]).toBeLessThan(1.5);
+    expect(snapLow.serialLogs.some((line) => line.includes("POT="))).toBe(true);
+
+    // Adjust wiper to 25% -> V(A0) = 3.75V -> D9 PWM ~= 3.75V and Green LED illuminates (0 -> ~0.44 brightness)
+    const highGraph: CircuitGraph = {
+      ...baseGraph,
+      parts: baseGraph.parts.map((p) =>
+        p.id === 2 ? { ...p, props: { ...p.props, position: "25%" } } : p
+      ),
+    };
+    const snapHigh = sim.step(highGraph, netlist, 60, new Set());
+    expect(snapLow.ledStates[4]?.brightness).toBe(0);
+    expect(snapHigh.mcuPinVoltages["1:D9"]).toBeGreaterThan(3.4);
+    expect(snapHigh.mcuPinVoltages["1:D9"]).toBeLessThan(4.1);
+    expect(snapHigh.ledStates[4]?.brightness).toBeGreaterThan(0.3);
+  });
+
+  it("supports Serial TX input (available/parseInt), Serial Plotter samples, Servo.write(), and RGB LED", () => {
+    const sketch = `
+Servo arm;
+void setup() {
+  Serial.begin(9600);
+  arm.attach(9);
+  pinMode(10, OUTPUT);
+}
+void loop() {
+  if (Serial.available() > 0) {
+    int angle = Serial.parseInt();
+    arm.write(angle);
+    digitalWrite(10, HIGH);
+    Serial.println(angle);
+  }
+  delay(20);
+}
+`;
+    const graph: CircuitGraph = {
+      format: "seko-circuit-graph",
+      version: 1,
+      title: "Serial + Servo + RGB",
+      notes: "",
+      nextId: 10,
+      parts: [
+        { id: 1, type: "arduino_uno", label: "UNO1", views: { breadboard: { at: [0, 0] } }, props: {} },
+        { id: 2, type: "servo", label: "SRV1", views: { breadboard: { at: [400, 0] } }, props: {} },
+        { id: 3, type: "rgb_led", label: "RGB1", views: { breadboard: { at: [700, 0] } }, props: {} },
+      ],
+      wires: [
+        { id: 4, view: "breadboard", from: { part: 1, pin: "D9" }, to: { part: 2, pin: "sig" }, points: [[100, 100], [400, 0]] },
+        { id: 5, view: "breadboard", from: { part: 1, pin: "D10" }, to: { part: 3, pin: "r" }, points: [[200, 100], [700, 0]] },
+        { id: 6, view: "breadboard", from: { part: 3, pin: "cathode" }, to: { part: 1, pin: "GND" }, points: [[800, 0], [300, 100]] },
+      ],
+      library: {},
+      sourceFiles: [{ id: "uno:1", partId: 1, path: "sketch.ino", language: "ino", content: sketch }],
+      legacyMeta: {},
+    };
+
+    const netlist = solveCircuitNets(graph);
+    const sim = new BrowserSimulationSession();
+    sim.step(graph, netlist, 25, new Set());
+    sim.sendSerialInput(1, "135\n");
+    const snap = sim.step(graph, netlist, 25, new Set());
+
+    expect(snap.servoAngles[2]).toBe(135);
+    expect(snap.rgbLedStates[3]?.r).toBeGreaterThan(0.5);
+    expect(snap.serialLogs.some((l) => l.includes("[TX] 135"))).toBe(true);
+    expect(snap.serialPlotSamples.some((s) => s.values.includes(135))).toBe(true);
+  });
+
+  it("captures Oscilloscope, Logic Analyzer, Bench PSU load, and Resistance/Current Multimeter readings", () => {
+    const graph: CircuitGraph = {
+      format: "seko-circuit-graph",
+      version: 1,
+      title: "Instruments Bench Test",
+      notes: "",
+      nextId: 12,
+      parts: [
+        { id: 1, type: "bench_psu", label: "PSU1", views: { breadboard: { at: [0, 0] } }, props: { voltage: "10V" } },
+        { id: 2, type: "resistor", label: "R1", views: { breadboard: { at: [300, 0] } }, props: { resistance: "1kΩ" } },
+        { id: 3, type: "multimeter", label: "DMM1", views: { breadboard: { at: [600, 0] } }, props: { mode: "Current" } },
+        { id: 4, type: "oscilloscope", label: "OSC1", views: { breadboard: { at: [900, 0] } }, props: {} },
+        { id: 5, type: "logic_analyzer", label: "LA1", views: { breadboard: { at: [1200, 0] } }, props: {} },
+      ],
+      wires: [
+        { id: 6, view: "breadboard", from: { part: 1, pin: "plus" }, to: { part: 2, pin: "pin0" }, points: [[100, 0], [300, 0]] },
+        { id: 7, view: "breadboard", from: { part: 2, pin: "pin1" }, to: { part: 3, pin: "v" }, points: [[400, 0], [600, 0]] },
+        { id: 8, view: "breadboard", from: { part: 3, pin: "com" }, to: { part: 1, pin: "minus" }, points: [[700, 0], [0, 0]] },
+        { id: 9, view: "breadboard", from: { part: 4, pin: "ch1" }, to: { part: 1, pin: "plus" }, points: [[900, 0], [100, 0]] },
+        { id: 10, view: "breadboard", from: { part: 4, pin: "gnd" }, to: { part: 1, pin: "minus" }, points: [[1000, 0], [0, 0]] },
+        { id: 11, view: "breadboard", from: { part: 5, pin: "ch0" }, to: { part: 1, pin: "plus" }, points: [[1200, 0], [100, 0]] },
+      ],
+      library: {},
+      sourceFiles: [],
+      legacyMeta: {},
+    };
+
+    const netlist = solveCircuitNets(graph);
+    const sim = new BrowserSimulationSession();
+    const snap = sim.step(graph, netlist, 20, new Set());
+
+    // 10V / 1kΩ ~= 10 mA
+    expect(snap.benchPsuStates[1]?.voltage).toBeGreaterThan(9.8);
+    expect(snap.benchPsuStates[1]?.currentMa).toBeGreaterThan(9.0);
+    expect(snap.benchPsuStates[1]?.currentMa).toBeLessThan(11.0);
+    expect(snap.multimeterReadings[3]).toContain("mA");
+    const ma = Number.parseFloat(snap.multimeterReadings[3] ?? "0");
+    expect(ma).toBeGreaterThan(9.5);
+    expect(ma).toBeLessThan(10.5);
+
+    expect(snap.oscilloscopes[4]?.samples.length).toBe(1);
+    expect(snap.oscilloscopes[4]?.ch1Stats?.max).toBeGreaterThan(9.8);
+    expect(snap.logicAnalyzers[5]?.samples[0]?.channels[0]).toBe(1);
+  });
+});

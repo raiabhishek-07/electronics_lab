@@ -1,0 +1,42 @@
+# Builds the Seko Labs C++ WebAssembly engine (Emscripten) and verifies/builds the Next.js app.
+name: Seko Labs Web CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 5.0.7
+
+      - name: Build WebAssembly engine
+        run: |
+          chmod +x engine/scripts/build-wasm.sh
+          ./engine/scripts/build-wasm.sh
+
+      - name: Install, verify, and build Next.js app
+        working-directory: web
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm test
+          npm run build

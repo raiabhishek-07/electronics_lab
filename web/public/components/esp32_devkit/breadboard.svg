@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -100 1960 1100">
+  <defs>
+    <linearGradient id="pcb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="50%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+  </defs>
+  <rect x="-70" y="-90" width="1940" height="1080" rx="28" fill="url(#pcb)" stroke="#334155" stroke-width="10"/>
+  <!-- PCB WiFi Meander Antenna -->
+  <rect x="1640" y="90" width="220" height="720" rx="12" fill="#020617"/>
+  <path d="M1670 150 h130 v60 h-100 v60 h100 v60 h-100 v60 h100 v60 h-100 v60 h100 v60 h-100 v60 h130" fill="none" stroke="#eab308" stroke-width="14" stroke-linecap="square"/>
+  <!-- ESP-WROOM-32 Metal Shield -->
+  <rect x="1120" y="110" width="520" height="680" rx="16" fill="url(#shield)" stroke="#475569" stroke-width="6"/>
+  <text x="1380" y="420" text-anchor="middle" font-family="monospace" font-size="42" font-weight="bold" fill="#1e293b" transform="rotate(-90 1380 420)">ESP-WROOM-32</text>
+  <!-- Micro-USB Port -->
+  <rect x="-95" y="310" width="220" height="280" rx="10" fill="#cbd5e1" stroke="#475569" stroke-width="6"/>
+  <rect x="-70" y="345" width="160" height="210" rx="6" fill="#94a3b8"/>
+  <!-- CP2102 UART & AMS1117 -->
+  <rect x="360" y="340" width="170" height="170" rx="8" fill="#020617" stroke="#475569" stroke-width="4"/>
+  <rect x="640" y="180" width="180" height="110" rx="6" fill="#020617" stroke="#475569" stroke-width="4"/>
+  <!-- EN & BOOT Tactile Buttons -->
+  <rect x="230" y="140" width="120" height="100" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+  <circle cx="290" cy="190" r="28" fill="#334155"/>
+  <rect x="230" y="660" width="120" height="100" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="4"/>
+  <circle cx="290" cy="710" r="28" fill="#334155"/>
+  <!-- Silkscreen -->
+  <text x="720" y="540" font-family="sans-serif" font-size="56" font-weight="bold" fill="#f8fafc">ESP32</text>
+  <text x="720" y="600" font-family="monospace" font-size="30" fill="#94a3b8">DevKitC V4</text>
+</svg>
